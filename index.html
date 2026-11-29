@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#f3eee4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Hanamikoji</title>
+<style>
+:root{
+  --washi:#f3eee4; --paper:#fbf8f2; --ink:#221f1c; --ink2:#70685e; --line:#ddd3c3;
+  --p0:#2f4b6e; --p1:#b4432f;
+  --serif:"Noto Serif KR","Nanum Myeongjo","Hiragino Mincho ProN","Yu Mincho","Apple SD Gothic Neo",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  --ease:cubic-bezier(.22,.8,.24,1);
+  --hz:136px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#e9e2d5;color:var(--ink);font-family:var(--sans);
+  overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;word-break:keep-all;overflow-wrap:break-word}
+button{font-family:inherit;color:inherit;cursor:pointer}
+#app{position:fixed;inset:0;max-width:480px;margin:0 auto;overflow:hidden;overflow:clip;background:var(--washi)}
+
+/* ---------- screens ---------- */
+.screen{position:absolute;inset:0;overflow:hidden;overflow:clip;display:flex;flex-direction:column;opacity:0;transform:scale(1.02);
+  pointer-events:none;transition:opacity .6s ease,transform .8s var(--ease);
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.screen.on{opacity:1;transform:none;pointer-events:auto}
+
+/* ---------- buttons ---------- */
+.btn{position:relative;overflow:hidden;min-width:228px;height:52px;padding:0 24px;border:1.5px solid var(--ink);
+  background:var(--paper);font:600 16px var(--sans);letter-spacing:.08em;border-radius:2px;
+  transition:transform .2s var(--ease),opacity .3s,background .3s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--ink);color:var(--paper)}
+.btn.ghost{background:rgba(251,248,242,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.btn:disabled{opacity:.35;pointer-events:none}
+.btn.sm{min-width:0;height:44px;font-size:14px;padding:0 18px}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.16;transform:scale(0);
+  animation:rip .65s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+
+/* ---------- title ---------- */
+#scr-title{background:#efe6d8}
+#scr-title .bg{position:absolute;inset:0;overflow:hidden}
+#scr-title .bg svg,#scr-title .bg img{width:100%;height:100%;object-fit:cover;display:block;
+  transform:scale(1.08);transition:transform 6s var(--ease)}
+#scr-title.on .bg svg,#scr-title.on .bg img{transform:scale(1)}
+#petals{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.t-center{position:absolute;left:0;right:0;top:42%;text-align:center}
+.t-center h1{margin:0;font:500 54px/1 var(--serif);letter-spacing:.05em;color:var(--ink);
+  text-shadow:0 0 18px rgba(243,238,228,.9)}
+.t-center .sub{margin-top:14px;font:400 13px var(--serif);letter-spacing:.5em;color:var(--ink2);padding-left:.5em}
+.t-center .rule{width:0;height:1px;background:var(--ink);margin:18px auto 0;transition:width 1.2s var(--ease) .5s}
+#scr-title.on .t-center .rule{width:64px}
+#scr-title.on .t-center h1{animation:rise 1.3s var(--ease) .15s both}
+#scr-title.on .t-center .sub{animation:rise 1.3s var(--ease) .35s both}
+.t-vert{position:absolute;right:26px;top:9%;writing-mode:vertical-rl;font:400 15px var(--serif);
+  letter-spacing:.55em;color:var(--ink);opacity:.75}
+#scr-title.on .t-vert{animation:fadein 2s ease .6s both}
+.t-menu{position:absolute;left:0;right:0;bottom:calc(9% + env(safe-area-inset-bottom));display:flex;flex-direction:column;
+  align-items:center;gap:12px}
+#scr-title.on .t-menu>*{animation:rise 1s var(--ease) both}
+#scr-title.on .t-menu>*:nth-child(1){animation-delay:.6s}
+#scr-title.on .t-menu>*:nth-child(2){animation-delay:.72s}
+#scr-title.on .t-menu>*:nth-child(3){animation-delay:.84s}
+.t-credit{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;
+  font-size:10px;letter-spacing:.12em;color:rgba(251,248,242,.6)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:.75}}
+
+/* ---------- setup ---------- */
+#scr-setup{padding:calc(env(safe-area-inset-top) + 28px) 28px 28px;justify-content:center}
+.su-h{font:500 13px var(--serif);letter-spacing:.4em;color:var(--ink2)}
+.su-t{font:500 28px/1.35 var(--serif);margin:10px 0 34px}
+.su-f{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.su-f .seal{width:38px;height:38px;font-size:17px}
+.su-f input{flex:1;border:0;background:transparent;font:500 18px var(--sans);color:var(--ink);outline:none;padding:6px 0;
+  -webkit-user-select:text;user-select:text}
+.su-f small{font-size:12px;color:var(--ink2)}
+.su-note{font-size:13px;line-height:1.7;color:var(--ink2);margin:22px 0 34px}
+.su-btns{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.seal{display:inline-grid;place-items:center;width:12px;height:12px;border-radius:50%;background:var(--pc);color:#fff;
+  font-family:var(--serif);flex:none}
+
+/* ---------- rules ---------- */
+.ru-top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ru-top b{font:500 16px var(--serif);letter-spacing:.2em}
+.icon-btn{width:40px;height:40px;border:0;background:transparent;font-size:22px;display:grid;place-items:center;border-radius:50%}
+.icon-btn:active{background:rgba(0,0,0,.06)}
+.ru-view{flex:1;overflow:hidden;position:relative;touch-action:pan-y}
+.ru-track{display:flex;height:100%;transition:transform .6s var(--ease)}
+.ru-page{flex:0 0 100%;height:100%;overflow:auto;padding:30px 28px 24px}
+.ru-no{font:400 44px/1 var(--serif);color:var(--p1)}
+.ru-page h2{font:500 24px/1.4 var(--serif);margin:12px 0 18px}
+.ru-page p{font-size:15px;line-height:1.8;margin:0 0 14px;color:#3b3631}
+.ru-page .em{background:linear-gradient(transparent 62%,rgba(180,67,47,.18) 62%)}
+.ru-cards{display:flex;gap:6px;margin:18px 0}
+.ru-cards .cardbox{flex:1}
+.cardbox{position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.ru-step{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.ru-step:last-child{border-bottom:1px solid var(--line)}
+.ru-step .k{flex:none;width:40px;height:40px;border:1.5px solid var(--ink);display:grid;place-items:center;font:500 18px var(--serif)}
+.ru-step .k.n{border-radius:50%;font-size:15px}
+.ru-step .k.ic{border-color:var(--line);--icf:var(--washi)}
+.ru-step .k.ic{width:54px;height:42px}
+.ru-step .k.ic svg{width:42px;height:30px}
+/* 룰 1 · 화면 예시 */
+.demo{margin:22px 0 8px;border:1px solid var(--line);background:var(--paper);border-radius:4px;padding:12px 10px 10px}
+.demo .dh{display:grid;grid-template-columns:1fr 72px 1fr;font-size:11px;color:var(--ink2);margin-bottom:6px}
+.demo .dh span{display:flex;align-items:center;gap:5px}
+.demo .dh span:last-child{justify-content:flex-end}
+.demo .dh .seal{width:9px;height:9px}
+.demo .dr{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);align-items:center;height:36px}
+.demo .dr::before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line);opacity:.7}
+.demo .dl{position:relative;display:flex;align-items:center;height:30px}
+.demo .dl.a{flex-direction:row-reverse;padding-right:15px}
+.demo .dl.b{padding-left:15px}
+.demo .dm{position:relative;height:28px;aspect-ratio:2/3;flex:none;border-radius:3px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.18);
+  opacity:0;transform:translateY(-6px);transition:opacity .4s ease,transform .5s var(--ease);transition-delay:var(--dd)}
+.demo .dm .fn{display:none}
+.demo .dl.a .dm+.dm{margin-right:-9px}
+.demo .dl.b .dm+.dm{margin-left:-9px}
+.demo .dt{position:relative;z-index:1;height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 6px;
+  background:var(--washi);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:3px}
+.demo .dt b{font:500 15px var(--serif);color:var(--c)}
+.demo .dt em{font:600 14px var(--serif);font-style:normal}
+.demo .dk{position:absolute;left:50%;top:100%;width:11px;height:11px;border-radius:50%;background:var(--paper);border:1.5px solid var(--ink2);z-index:2;
+  transform:translate(-50%,-50%);transition:transform .9s var(--ease),top .9s var(--ease),background .5s,border-color .5s;transition-delay:var(--md)}
+.demo.play .dm{opacity:1;transform:none}
+.demo.play .dk.o0{top:50%;transform:translate(calc(-50% - 45px),-50%);background:var(--p0);border-color:var(--p0)}
+.demo.play .dk.o1{top:50%;transform:translate(calc(-50% + 45px),-50%);background:var(--p1);border-color:var(--p1)}
+.demo .df{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:var(--ink2)}
+.demo .df b{font:600 16px var(--serif);color:var(--ink)}
+.demo .df div:last-child{text-align:right}
+.demo-cap{font-size:12.5px!important;line-height:1.65!important;color:var(--ink2)!important}
+.demo-cap i{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:-1px;margin-right:3px;border:1.5px solid var(--ink2);background:var(--paper)}
+.ru-step b{display:block;font-size:15px;margin-bottom:3px}
+.ru-step span{font-size:13.5px;line-height:1.6;color:var(--ink2)}
+.ru-bot{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 18px}
+.dots{display:flex;gap:8px}
+.dots i{width:6px;height:6px;border-radius:3px;background:var(--line);transition:width .4s var(--ease),background .4s}
+.dots i.on{width:22px;background:var(--ink)}
+
+/* ---------- game ---------- */
+#scr-game{background:var(--washi)}
+.hud{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);gap:4px;padding:8px 8px 6px;border-bottom:1px solid var(--line);position:relative;z-index:3}
+.pp{--pc:var(--p0);padding:6px 8px 7px;border-top:2px solid transparent;transition:background .5s,border-color .5s;min-width:0}
+.pp[data-p="1"]{--pc:var(--p1);text-align:right}
+.pp.turn{background:color-mix(in srgb,var(--pc) 9%,transparent);border-top-color:var(--pc)}
+.pp .fl{display:flex;align-items:center;gap:6px}
+.pp[data-p="1"] .fl{flex-direction:row-reverse}
+.pn b{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps{margin-top:3px;font-size:12px;color:var(--ink2)}
+.ps b{font:600 17px var(--serif);color:var(--ink)}
+.tk{margin-top:6px;gap:3px!important}
+.tk i{width:25px;height:19px;border:1px solid color-mix(in srgb,var(--pc) 45%,transparent);color:var(--pc);display:grid;place-items:center;
+  font-style:normal;transition:opacity .4s,background .4s;--icf:var(--washi)}
+.tk i svg{width:22px;height:15px;display:block}
+.pp[data-p="1"] .tk{flex-direction:row;justify-content:flex-end}
+.tk i{color:var(--ink)}
+.tk i.u{opacity:.22}
+.slots{margin-top:6px;gap:4px!important}
+.slot{position:relative;width:22px;height:33px;border:1px dashed #cbbfac;border-radius:3px;flex:none}
+.slot::before{content:attr(data-k);position:absolute;inset:0;display:grid;place-items:center;font:400 11px var(--serif);color:#c2b6a3}
+.slot.sep{margin-left:5px}
+.pp[data-p="1"] .slot.sep{margin-left:0;margin-right:5px}
+.scard{position:absolute;inset:-1px;perspective:400px;transition:transform .35s var(--ease);z-index:2}
+.slot.peek .scard{transform:scale(3.2);z-index:30}
+.pp[data-p="0"] .slot .scard{transform-origin:0 0}
+.pp[data-p="1"] .slot .scard{transform-origin:100% 0}
+.slot.peek .flip{transform:rotateY(0)}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 0}
+.mid .rd{font:500 12px var(--serif);letter-spacing:.1em;color:var(--ink2)}
+#deck{position:relative;width:24px;height:36px}
+#deck .cback{border-radius:3px}
+#deck::after{content:'';position:absolute;inset:0;transform:translate(2px,2px);background:#1c2740;border-radius:3px;z-index:-1}
+#deckN{font:600 12px var(--serif)}
+.mid .icon-btn{width:34px;height:28px;font-size:17px}
+
+.board{flex:1;min-height:0;display:grid;grid-template-rows:repeat(7,1fr);gap:3px;padding:6px 6px;transition:filter .4s,opacity .4s}
+body.peeking .board,body.peeking .hud{opacity:.45;filter:saturate(.6)}
+.row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 108px minmax(0,1fr);align-items:center;min-height:0}
+.row::before{content:'';position:absolute;left:4px;right:4px;top:50%;height:1px;background:var(--line);opacity:.7}
+.lane{position:relative;display:flex;align-items:center;height:100%;padding:3px 0;min-width:0}
+.lane.l0{flex-direction:row-reverse;padding-right:18px}
+.lane.l1{padding-left:18px}
+.mini{position:relative;height:90%;aspect-ratio:2/3;flex:none;border-radius:4px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.l0 .mini+.mini{margin-right:-13px}
+.l1 .mini+.mini{margin-left:-13px}
+.mini .fn{display:none}
+.gtile{position:relative;height:84%;display:flex;align-items:center;gap:7px;padding:0 9px 0 7px;background:var(--paper);
+  border:1px solid var(--line);border-radius:5px;z-index:1;transition:background .6s}
+.gtile .sw{flex:none;width:4px;align-self:stretch;margin:6px 0;border-radius:2px;background:var(--c)}
+.gtile .gk{font:500 22px/1 var(--serif);color:var(--c)}
+.gtile .gn{min-width:0;flex:0 1 auto;font-size:10px;color:var(--ink2);line-height:1.2;white-space:nowrap;overflow:hidden}
+.gtile .gk{flex:none}
+.gtile .gv{margin-left:auto;font:600 19px var(--serif)}
+.gtile:has(.gav){gap:5px;padding-left:5px}
+.gtile .gav{flex:none;width:34px;height:34px;border-radius:50%;background:50% 20%/165% auto no-repeat var(--washi);box-shadow:0 0 0 1.5px var(--c)}
+.marker{position:absolute;left:50%;top:calc(50% + var(--n,1)*50%);width:15px;height:15px;border-radius:50%;
+  background:var(--paper);border:1.5px solid var(--ink2);z-index:4;
+  transform:translate(calc(-50% + var(--m,0)*63px),-50%);
+  transition:transform 1s var(--ease),top 1s var(--ease),background .6s,border-color .6s,box-shadow .6s}
+.marker.o0{background:var(--p0);border-color:var(--p0);box-shadow:0 0 0 3px rgba(47,75,110,.18)}
+.marker.o1{background:var(--p1);border-color:var(--p1);box-shadow:0 0 0 3px rgba(180,67,47,.18)}
+.row.flash .gtile{animation:flash 1.1s var(--ease)}
+@keyframes flash{0%{background:var(--paper)}30%{background:color-mix(in srgb,var(--c) 22%,var(--paper))}100%{background:var(--paper)}}
+
+.guide{min-height:40px;padding:6px 14px;display:flex;align-items:center;font-size:12.5px;line-height:1.45;color:var(--ink2);
+  border-top:1px solid var(--line)}
+.guide b{color:var(--ink);margin-right:2px}
+.guide .in{animation:gin .45s var(--ease)}
+@keyframes gin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.abar{display:flex;gap:6px;padding:0 8px 6px;transition:opacity .4s}
+.abar.idle{opacity:.35;pointer-events:none}
+.tok,.cnl,.cfm{position:relative;overflow:hidden;height:52px;border:1.5px solid var(--ink);background:var(--paper);border-radius:2px;
+  display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;min-width:0;padding:0;
+  transition:flex .5s var(--ease),opacity .35s,background .35s,color .35s,border-width .35s,margin .5s var(--ease)}
+.tok{flex:1 1 0}
+.tok{--icf:var(--paper)}
+.tok .ic{width:34px;height:24px;flex:none;display:block}
+.tok.chosen{--icf:var(--ink)}
+.tok .t{display:flex;flex-direction:column;align-items:flex-start;font-size:13px;font-weight:700;line-height:1.2}
+.tok .t small{font-size:10.5px;font-weight:400;color:var(--ink2)}
+.tok.used{opacity:.25;pointer-events:none}
+.tok.chosen{background:var(--ink);color:var(--paper)}
+.tok.chosen .t small{color:#bdb4a8}
+.cnl,.cfm{flex:0 0 0;opacity:0;border-width:0;margin-left:-6px;pointer-events:none;font-size:14px;font-weight:700}
+.abar.mode .tok:not(.chosen){flex:0 0 0;opacity:0;border-width:0;margin-left:-6px;pointer-events:none}
+.abar.mode .cnl{flex:.8 1 0;opacity:1;border-width:1.5px;margin-left:0;pointer-events:auto}
+.abar.mode .cfm{flex:1.7 1 0;opacity:1;border-width:1.5px;margin-left:0;pointer-events:auto;background:var(--p1);border-color:var(--p1);color:#fff}
+.abar.mode .cfm:disabled{background:var(--paper);border-color:var(--line);color:var(--ink2)}
+.cfm small{font-weight:400;margin-left:6px;opacity:.8}
+
+.handzone{position:relative;height:var(--hz);flex:none;touch-action:none;z-index:6;
+  padding-bottom:env(safe-area-inset-bottom)}
+.hlabel{position:absolute;left:0;right:0;top:4px;display:flex;justify-content:center;align-items:center;gap:6px;font-size:11.5px;color:var(--ink2);
+  transition:opacity .3s}
+.hlabel b{color:var(--ink);font-weight:700}
+body.peeking .hlabel{opacity:0}
+.hand{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;padding:0 10px}
+.hcard{position:relative;width:58px;height:87px;margin:0 -4px;flex:none;perspective:700px;transition:transform .34s var(--ease)}
+.flip{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(180deg);transition:transform .5s var(--ease)}
+.flip.up{transform:rotateY(0)}
+.side{position:absolute;inset:0;border-radius:6px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.side.back{transform:rotateY(180deg)}
+.scard .side{border-radius:3px;box-shadow:none}
+.hand.peek .flip{transform:rotateY(0);transition-delay:calc(var(--i)*26ms)}
+.hcard.sel{transform:translateY(-16px)}
+.hcard.sel .side{box-shadow:0 0 0 2px var(--p1),0 6px 12px rgba(0,0,0,.2)}
+.hcard.hov{transform:translateY(-50px) scale(1.3);z-index:9}
+.hcard.new::after{content:'';position:absolute;left:50%;top:-9px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--p1)}
+.hcard.ghost,.mini.ghost,.scard.ghost{visibility:hidden}
+.hint-shake{animation:shk .35s}
+@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* ---------- card faces ---------- */
+.face{position:absolute;inset:0;container-type:inline-size;background:var(--paper) center/cover;overflow:hidden;border-radius:inherit}
+.face::after{content:'';position:absolute;inset:4%;border:1px solid color-mix(in srgb,var(--c) 38%,transparent);border-radius:3px;pointer-events:none}
+.face.ph::before{content:'';position:absolute;left:13%;right:13%;top:16%;height:54%;
+  background:color-mix(in srgb,var(--c) 15%,transparent);border-radius:50cqw 50cqw 3cqw 3cqw}
+.face .fk{position:absolute;left:0;right:0;top:27%;text-align:center;font:500 44cqw/1 var(--serif);color:var(--c)}
+.face .fv{position:absolute;left:8%;top:6%;width:25cqw;height:25cqw;border-radius:50%;background:var(--c);color:#fff;
+  font:600 15cqw/25cqw var(--serif);text-align:center;z-index:1}
+.face .fn{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-size:11.5cqw;letter-spacing:.08em;color:var(--ink2)}
+.face.img .fn{color:var(--ink2);font-weight:600}
+.face.img{background-size:135% auto;background-position:50% 66%}
+.cback{position:absolute;inset:0;container-type:inline-size;border-radius:inherit;
+  background:radial-gradient(circle at 50% 100%,transparent 0 27%,rgba(214,196,150,.5) 28% 33%,transparent 34% 51%,rgba(214,196,150,.5) 52% 57%,transparent 58% 75%,rgba(214,196,150,.5) 76% 81%,transparent 82%) 0 0/14px 7px,#263452;
+  box-shadow:inset 0 0 0 2px #263452,inset 0 0 0 3px rgba(214,196,150,.55)}
+.cback span{position:absolute;left:50%;top:50%;width:40cqw;height:40cqw;transform:translate(-50%,-50%);border-radius:50%;
+  background:#263452;border:1px solid rgba(214,196,150,.7);display:grid;place-items:center;font:500 20cqw/1 var(--serif);color:#d6c496}
+.cback.img{background-size:cover;background-position:center;box-shadow:none}
+.cback.img span{display:none}
+
+/* ---------- fly layer ---------- */
+.fly{position:fixed;z-index:80;pointer-events:none;perspective:700px;will-change:transform}
+.fly .flip{transition:none}
+.fly .side{box-shadow:0 10px 24px rgba(0,0,0,.25)}
+
+/* ---------- overlays ---------- */
+.ov{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;
+  transition:opacity .45s ease}
+.ov.on{opacity:1;pointer-events:auto}
+.ov .panel{transform:translateY(18px) scale(.98);transition:transform .6s var(--ease)}
+.ov.on .panel{transform:none}
+#ov-curtain{background:rgba(243,238,228,.8);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.cu{text-align:center;padding:0 30px}
+.cu .seal{width:74px;height:74px;font-size:32px;margin:0 auto 22px;box-shadow:0 0 0 6px color-mix(in srgb,var(--pc) 15%,transparent)}
+.ov.on .cu .seal{animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--pc) 8%,transparent)}}
+.cu .nm{font:500 26px/1.3 var(--serif)}
+.cu p{font-size:14.5px;line-height:1.75;color:#4a443d;margin:14px 0 6px}
+.cu small{display:block;font-size:12px;color:var(--ink2);margin-bottom:30px}
+
+#ov-respond,#ov-split{bottom:var(--hz);align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 18px);
+  background:rgba(243,238,228,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#ov-split{bottom:0}
+.rp{width:100%;padding:8px 18px;text-align:center}
+.rp .hd{font:500 13px var(--serif);letter-spacing:.3em;color:var(--ink2)}
+.rp h3{font:500 22px/1.4 var(--serif);margin:6px 0 6px}
+.rp .ds{font-size:13px;line-height:1.6;color:var(--ink2);margin:0 0 20px}
+.offer{display:flex;justify-content:center;gap:12px;margin-bottom:22px}
+.ocard{position:relative;width:96px;border:0;padding:0;background:transparent;transition:transform .4s var(--ease),opacity .4s}
+.ocard .cardbox{width:100%}
+.ocard .cnt{display:flex;justify-content:center;align-items:center;gap:3px;margin-top:8px;font-size:11px;color:var(--ink2);white-space:nowrap}
+.pile .ocard .cnt,.tray .ocard .cnt{font-size:10px;gap:2px;margin-left:-6px;margin-right:-6px}
+.ocard .cnt b{color:var(--ink)}
+.mk{display:inline-block;width:7px;height:7px;border-radius:50%;border:1px solid var(--ink2)}
+.mk.o0{background:var(--p0);border-color:var(--p0)} .mk.o1{background:var(--p1);border-color:var(--p1)}
+.offer.gift .ocard.pick,.pile.pick{transform:translateY(-12px)}
+.offer.gift .ocard.pick .cardbox{box-shadow:0 0 0 2.5px var(--p1),0 12px 22px rgba(0,0,0,.2)}
+.offer.dimmed .ocard:not(.pick),.offer.dimmed .pile:not(.pick){opacity:.4}
+.pile{border:1.5px solid var(--line);background:var(--paper);padding:10px 10px 8px;border-radius:4px;
+  transition:transform .4s var(--ease),opacity .4s,border-color .4s,box-shadow .4s}
+.pile.pick{border-color:var(--p1);box-shadow:0 12px 22px rgba(0,0,0,.14)}
+.pile .pl{display:block;font:500 12px var(--serif);letter-spacing:.2em;color:var(--ink2);margin-bottom:8px}
+.pile .pc{display:flex;gap:6px}
+.pile .ocard{width:64px}
+.tray{border:1.5px dashed var(--line);border-radius:4px;padding:10px;margin:0 0 12px;min-height:150px;transition:border-color .3s}
+.tray.ok{border-style:solid;border-color:var(--ink)}
+.tray .tl{display:flex;justify-content:space-between;font:500 12px var(--serif);letter-spacing:.15em;color:var(--ink2);margin-bottom:8px}
+.tray .tc{display:flex;justify-content:center;gap:10px;min-height:110px}
+.tray .ocard{width:70px}
+.tray .ocard.pop{animation:pop .45s var(--ease)}
+@keyframes pop{from{transform:scale(.8);opacity:.3}to{transform:none;opacity:1}}
+.rp .btns{display:flex;gap:8px;justify-content:center}
+
+#ov-result,#ov-pause{background:rgba(34,31,28,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.card-panel{width:calc(100% - 36px);max-width:400px;background:var(--paper);border-radius:4px;padding:26px 22px 22px;text-align:center;
+  box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.card-panel .hd{font:500 12px var(--serif);letter-spacing:.35em;color:var(--ink2)}
+.card-panel h3{font:500 26px/1.35 var(--serif);margin:8px 0 4px}
+.card-panel .rs{font-size:13px;color:var(--ink2);margin:0 0 18px}
+.res{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:20px}
+.res>div{padding:14px 8px}
+.res>div+div{border-left:1px solid var(--line)}
+.res .fl{display:flex;justify-content:center;align-items:center;gap:6px;font-weight:700;font-size:14px}
+.res .pt{font:600 32px/1.1 var(--serif);margin:8px 0 2px}
+.res .pt small{font-size:13px;font-weight:400;margin-left:2px}
+.res .gc{font-size:12px;color:var(--ink2)}
+.res .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:10px;min-height:22px}
+.res .chips i{width:20px;height:22px;border-radius:2px;background:var(--c);color:#fff;font:500 11px/22px var(--serif);font-style:normal}
+.res .win{background:color-mix(in srgb,var(--pc) 8%,transparent)}
+.card-panel .btns{display:flex;flex-direction:column;gap:8px}
+.card-panel .btn{min-width:0;width:100%}
+
+#banner{position:absolute;left:0;right:0;top:40%;z-index:70;pointer-events:none;text-align:center;opacity:0;
+  background:linear-gradient(90deg,transparent,rgba(251,248,242,.95) 18%,rgba(251,248,242,.95) 82%,transparent);padding:16px 0}
+#banner.show{animation:bn var(--d,1.2s) var(--ease) forwards}
+#banner .bt{font:500 24px var(--serif);letter-spacing:.12em}
+#banner .bs{font-size:13px;color:var(--ink2);margin-top:6px}
+@keyframes bn{0%{opacity:0;transform:translateY(10px);letter-spacing:.3em}18%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== 타이틀 ===== -->
+  <section class="screen" id="scr-title">
+    <div class="bg" id="titleBg"></div>
+    <canvas id="petals"></canvas>
+    <div class="t-vert">花 見 小 路</div>
+    <div class="t-center">
+      <h1>Hanamikoji</h1>
+      <div class="sub">花見小路 · 하나미코지</div>
+      <div class="rule"></div>
+    </div>
+    <div class="t-menu">
+      <button class="btn pri" id="btnStart">게임 시작하기</button>
+      <button class="btn ghost" id="btnRules">룰 설명</button>
+      <button class="btn ghost" id="btnResume" style="display:none">이어하기</button>
+    </div>
+    <div class="t-credit">Original game · Kota Nakayama &nbsp;/&nbsp; Prototype · Yoon Yeo-hyuck</div>
+  </section>
+
+  <!-- ===== 이름 설정 ===== -->
+  <section class="screen" id="scr-setup">
+    <div class="su-h">準備</div>
+    <div class="su-t">두 사람의<br>이름을 정해 주세요</div>
+    <label class="su-f"><span class="seal" style="--pc:var(--p0)">藍</span><input id="n0" maxlength="8" value="플레이어 1"><small>왼쪽 · 선</small></label>
+    <label class="su-f"><span class="seal" style="--pc:var(--p1)">朱</span><input id="n1" maxlength="8" value="플레이어 2"><small>오른쪽</small></label>
+    <p class="su-note">폰 한 대를 번갈아 들고 진행해요.<br>내 차례가 끝나면 상대에게 건네주세요.</p>
+    <div class="su-btns">
+      <button class="btn pri" id="btnGo">시작</button>
+      <button class="btn" id="btnSetupBack">돌아가기</button>
+    </div>
+  </section>
+
+  <!-- ===== 룰 설명 ===== -->
+  <section class="screen" id="scr-rules">
+    <div class="ru-top"><button class="icon-btn" id="ruBack">←</button><b>룰 설명</b><span style="width:40px"></span></div>
+    <div class="ru-view" id="ruView"><div class="ru-track" id="ruTrack"></div></div>
+    <div class="ru-bot">
+      <button class="btn sm" id="ruPrev">이전</button>
+      <div class="dots" id="ruDots"></div>
+      <button class="btn sm pri" id="ruNext">다음</button>
+    </div>
+  </section>
+
+  <!-- ===== 게임 ===== -->
+  <section class="screen" id="scr-game">
+    <header class="hud">
+      <div class="pp" data-p="0"></div>
+      <div class="mid">
+        <span class="rd" id="rdLabel">R1</span>
+        <div id="deck"></div>
+        <span id="deckN">0</span>
+        <button class="icon-btn" id="btnPause">≡</button>
+      </div>
+      <div class="pp" data-p="1"></div>
+    </header>
+    <main class="board" id="board"></main>
+    <div class="guide" id="guide"></div>
+    <div class="abar" id="abar"></div>
+    <div class="handzone" id="hz">
+      <div class="hlabel" id="hlabel"></div>
+      <div class="hand" id="hand"></div>
+    </div>
+  </section>
+
+  <!-- ===== 오버레이 ===== -->
+  <div class="ov" id="ov-curtain"><div class="panel cu" id="cuBody"></div></div>
+  <div class="ov" id="ov-respond"><div class="panel rp" id="rpBody"></div></div>
+  <div class="ov" id="ov-split"><div class="panel rp" id="spBody"></div></div>
+  <div class="ov" id="ov-result"><div class="panel card-panel" id="rsBody"></div></div>
+  <div class="ov" id="ov-pause"><div class="panel card-panel">
+    <div class="hd">一時停止</div><h3 style="margin-bottom:20px">잠시 멈춤</h3>
+    <div class="btns">
+      <button class="btn pri" id="psResume">계속하기</button>
+      <button class="btn" id="psRules">룰 보기</button>
+      <button class="btn" id="psHome">처음 화면으로</button>
+    </div>
+  </div></div>
+  <div id="banner"><div class="bt"></div><div class="bs"></div></div>
+</div>
+
+<script>
+/* =========================================================
+   이미지 — 아래 경로에 파일을 올리면 자동으로 적용됩니다.
+   (확장자는 webp → png → jpg 순서로 찾고, 없으면 임시 그래픽 사용)
+   img/title          타이틀 배경 (세로 2:3, 가운데 제목 자리 비움)
+   img/back           카드 뒷면 (2:3)
+   img/geisha/<key>   게이샤 초상 (정사각, 보드 가운데 동그란 얼굴로 표시)
+   img/item/<key>     소품 카드 앞면 (2:3, 손패·보드에 놓이는 카드)
+   <key>: tsubaki sakura fuji yanagi kiku ume take
+   ========================================================= */
+const ART_DIR = 'img/';
+const ART = {title:'', back:'', geisha:{}, item:{}};
+function findImg(base){
+  return new Promise(res=>{
+    const exts=['webp','png','jpg']; let i=0;
+    const next=()=>{ if(i>=exts.length) return res('');
+      const src=`${base}.${exts[i++]}`, im=new Image();
+      im.onload=()=>res(src); im.onerror=next; im.src=src; };
+    next();
+  });
+}
+async function loadArt(){
+  const jobs=[
+    findImg(ART_DIR+'title').then(v=>ART.title=v),
+    findImg(ART_DIR+'back').then(v=>ART.back=v),
+    ...G.map(d=>findImg(`${ART_DIR}geisha/${d.key}`).then(v=>ART.geisha[d.key]=v)),
+    ...G.map(d=>findImg(`${ART_DIR}item/${d.key}`).then(v=>ART.item[d.key]=v)),
+  ];
+  await Promise.race([Promise.all(jobs),sleep(2500)]);
+}
+
+const G = [
+  {key:'tsubaki', k:'椿', name:'츠바키', v:5, c:'#9e2b38', item:'와가사(종이우산)'},
+  {key:'sakura',  k:'桜', name:'사쿠라', v:4, c:'#c9758a', item:'접부채'},
+  {key:'fuji',    k:'藤', name:'후지',   v:3, c:'#5d5191', item:'샤미센'},
+  {key:'yanagi',  k:'柳', name:'야나기', v:3, c:'#5d7f4c', item:'찻잔과 차선'},
+  {key:'kiku',    k:'菊', name:'키쿠',   v:2, c:'#b88a1f', item:'칸자시(비녀)'},
+  {key:'ume',     k:'梅', name:'우메',   v:2, c:'#b5563b', item:'초롱'},
+  {key:'take',    k:'竹', name:'타케',   v:2, c:'#3d6b72', item:'대나무 피리'},
+];
+const ACTIONS = [
+  {id:'secret',  n:1, k:'密', name:'밀약', why:'1장을 몰래 숨겨 둡니다.<br>라운드가 끝나면 내 쪽에 공개돼요.'},
+  {id:'discard', n:2, k:'捨', name:'거래', why:'2장을 뒷면으로 버립니다.<br>이번 라운드에선 누구도 쓰지 못해요.'},
+  {id:'gift',    n:3, k:'贈', name:'선물', why:'3장을 내밀면 상대가 1장을 고릅니다.<br>남은 2장은 내 쪽에 놓여요.'},
+  {id:'comp',    n:4, k:'競', name:'경쟁', why:'4장을 2장씩 두 묶음으로 나눕니다.<br>상대가 고르지 않은 묶음이 내 것.'},
+];
+const PK = ['藍','朱'];
+
+/* 액션 아이콘 — 아이콘만 보고 알 수 있게
+   밀약: 카드 1장 + V / 거래: 카드 2장 + X
+   선물: 1장 파란 ↑ · 2장 빨간 ↓ / 경쟁: 2장 묶음 파란 ↑ · 다른 2장 묶음 빨간 ↓ */
+function actIcon(id,cls=''){
+  const BL='#2f6fc4', RD='#cf3f2c';
+  const card=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.8" fill="var(--icf,#fbf8f2)" stroke="currentColor" stroke-width="1.7"/>`;
+  const up=(x,c)=>`<path d="M${x} 9.2V2.4M${x-3.2} 5.4L${x} 2.2L${x+3.2} 5.4" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const dn=(x,c)=>`<path d="M${x} 2.2V9M${x-3.2} 5.8L${x} 9.2L${x+3.2} 5.8" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const ln=(a,b,c)=>`<path d="M${a} 27H${b}" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
+  let g='';
+  if(id==='secret') g=card(13,3,14,21)+`<path d="M16 13.6L19.2 17L24.6 10.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(id==='discard') g=card(8,3,13,19)+card(17,6,13,19)+`<path d="M12 9.5L26 21.5M26 9.5L12 21.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>`;
+  if(id==='gift') g=card(2,12,9,13)+card(18,12,9,13)+card(29,12,9,13)+up(6.5,BL)+dn(22.5,RD)+dn(33.5,RD);
+  if(id==='comp') g=card(1,12,8,13)+card(10,12,8,13)+card(22,12,8,13)+card(31,12,8,13)+up(9.5,BL)+dn(30.5,RD)+ln(1.5,17.5,BL)+ln(22.5,38.5,RD);
+  return `<svg class="${cls}" viewBox="0 0 40 28" aria-hidden="true">${g}</svg>`;
+}
+/* 룰 1 · 화면 예시 (게이샤별 장수 → 마커 이동) */
+function boardDemoHTML(){
+  const D=[[1,3],[2,1],[2,0],[1,1],[0,2],[2,0],[1,1]];
+  const own=D.map(([a,b])=>a>b?0:b>a?1:-1);
+  let k=0, m=0;
+  const rows=G.map((d,i)=>{
+    const lane=(n,side)=>Array.from({length:n},()=>`<div class="dm" style="--dd:${(k++)*45}ms">${faceHTML(i)}</div>`).join('');
+    const mk=own[i]>=0?`o${own[i]}`:'';
+    return `<div class="dr" style="--c:${d.c}"><div class="dl a">${lane(D[i][0])}</div>
+      <div class="dt"><b>${d.k}</b><em>${d.v}</em><i class="dk ${mk}" style="--md:${900+(own[i]>=0?(m++)*170:0)}ms"></i></div>
+      <div class="dl b">${lane(D[i][1])}</div></div>`;
+  }).join('');
+  const sc=p=>{let t=0,c=0;own.forEach((o,i)=>{if(o===p){t+=G[i].v;c++}});return [t,c]};
+  const [a,b]=[sc(0),sc(1)];
+  return `<div class="demo" id="demo">
+    <div class="dh"><span><i class="seal" style="--pc:var(--p0)"></i>플레이어 1 쪽</span><span></span><span>플레이어 2 쪽<i class="seal" style="--pc:var(--p1)"></i></span></div>
+    ${rows}
+    <div class="df"><div><b>${a[0]}</b>점 · ${a[1]}명</div><div><b>${b[0]}</b>점 · ${b[1]}명</div></div>
+  </div>
+  <p class="demo-cap"><i></i>호감 마커는 카드를 더 많이 놓은 쪽으로 옮겨 가요.<br>장수가 같으면(柳·竹) 마커는 원래 자리에 그대로 남아요.</p>`;
+}
+const KEY = 'hanamikoji-proto-v1';
+
+/* ---------- utils ---------- */
+const $ = (s,el=document)=>el.querySelector(s);
+const $$ = (s,el=document)=>[...el.querySelectorAll(s)];
+const sleep = ms=>new Promise(r=>setTimeout(r,ms));
+const EASE = 'cubic-bezier(.22,.8,.24,1)';
+function R(el){const r=el.getBoundingClientRect();return {left:r.left,top:r.top,width:r.width,height:r.height}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function pc(p){return `var(--p${p})`}
+
+function faceHTML(g){
+  const d=G[g], img=ART.item[d.key];
+  return `<div class="face ${img?'img':'ph'}" style="--c:${d.c};${img?`background-image:url('${img}')`:''}">`+
+    `<span class="fv">${d.v}</span>${img?'':`<span class="fk">${d.k}</span>`}<span class="fn">${d.name}</span></div>`;
+}
+function backHTML(){
+  return ART.back ? `<div class="cback img" style="background-image:url('${ART.back}')"><span>花</span></div>`
+                  : `<div class="cback"><span>花</span></div>`;
+}
+function flipHTML(c,up){
+  return `<div class="flip ${up?'up':''}"><div class="side front">${faceHTML(c.g)}</div><div class="side back">${backHTML()}</div></div>`;
+}
+
+/* ---------- state ---------- */
+let S = null;
+const ui = {mode:null, sel:[], busy:false, hover:null, responding:false, pick:null, split:null};
+
+function newState(names){
+  return {names, round:0, start:0, cur:0, deck:[], removed:null, hands:[[],[]],
+    placed:[G.map(()=>[]),G.map(()=>[])], secret:[null,null], discard:[[],[]],
+    used:[[0,0,0,0],[0,0,0,0]], markers:G.map(()=>-1), pending:null,
+    phase:'turnStart', drawn:false, uid:0, newU:null, lastResult:null};
+}
+function startRound(){
+  S.round++;
+  const deck=[];
+  G.forEach((g,i)=>{for(let j=0;j<g.v;j++) deck.push({u:++S.uid,g:i})});
+  shuffle(deck);
+  S.removed=deck.pop();
+  S.hands=[deck.splice(0,6),deck.splice(0,6)];
+  S.deck=deck;
+  S.placed=[G.map(()=>[]),G.map(()=>[])];
+  S.secret=[null,null]; S.discard=[[],[]];
+  S.used=[[0,0,0,0],[0,0,0,0]];
+  S.pending=null; S.cur=S.start; S.phase='turnStart'; S.drawn=false; S.newU=null; S.lastResult=null;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.names?s:null}catch(e){return null}}
+function roundOver(){return S.used.every(u=>u.every(Boolean))}
+function scoreOf(p){let pts=0,cnt=0;S.markers.forEach((o,i)=>{if(o===p){pts+=G[i].v;cnt++}});return {pts,cnt}}
+function handOwner(){return S.phase==='respond'&&S.pending ? 1-S.pending.from : S.cur}
+
+/* ---------- screens & overlays ---------- */
+function show(id){
+  $$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+  if(id==='scr-title'){petals.start();refreshResume()} else petals.stop();
+}
+function openOv(id){$('#'+id).classList.add('on')}
+function closeOv(id,instant){
+  const o=$('#'+id);
+  if(instant){o.style.transition='none';o.classList.remove('on');void o.offsetWidth;o.style.transition=''}
+  else o.classList.remove('on');
+}
+async function banner(t,s='',ms=1300){
+  const b=$('#banner');
+  b.querySelector('.bt').textContent=t; b.querySelector('.bs').textContent=s;
+  b.style.setProperty('--d',ms+'ms');
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  await sleep(ms);
+}
+
+/* ---------- fly animation ---------- */
+function fly(from,to,c,f0,f1,o={}){
+  const dur=o.dur||640;
+  const el=document.createElement('div');
+  el.className='fly';
+  el.style.cssText=`left:${to.left}px;top:${to.top}px;width:${to.width}px;height:${to.height}px`;
+  el.innerHTML=flipHTML(c,f0);
+  $('#app').appendChild(el);
+  const appR=R($('#app'));
+  el.style.left=(to.left-appR.left)+'px'; el.style.top=(to.top-appR.top)+'px';
+  el.style.position='absolute';
+  const cx=(from.left+from.width/2)-(to.left+to.width/2);
+  const cy=(from.top+from.height/2)-(to.top+to.height/2);
+  const sx=from.width/to.width, sy=from.height/to.height;
+  const lift=o.lift??Math.min(70,30+Math.hypot(cx,cy)*.12);
+  const rot=o.rot??(cx>0?-7:7);
+  const midS=Math.max(1.06,(sx+1)/2*1.12);
+  const a=el.animate([
+    {transform:`translate(${cx}px,${cy}px) scale(${sx},${sy})`},
+    {transform:`translate(${cx*.45}px,${cy*.45-lift}px) scale(${midS}) rotate(${rot}deg)`,offset:.48},
+    {transform:'none'}
+  ],{duration:dur,easing:'cubic-bezier(.45,.05,.25,1)',fill:'forwards'});
+  if(f0!==f1){
+    el.querySelector('.flip').animate([
+      {transform:`rotateY(${f0?0:180}deg)`},{transform:`rotateY(${f1?0:180}deg)`}
+    ],{duration:dur*.8,delay:dur*.1,easing:EASE,fill:'forwards'});
+  }
+  return a.finished.then(async()=>{
+    if(o.fadeOut){await el.animate([{opacity:1},{opacity:0,transform:'translateY(-10px) scale(.96)'}],{duration:320,fill:'forwards'}).finished}
+    el.remove();
+  });
+}
+async function moveCards(list,stagger=80){
+  await Promise.all(list.map((m,i)=>{
+    const t=document.querySelector(`[data-uid="${m.c.u}"]`);
+    if(!t||!m.from) return Promise.resolve();
+    t.classList.add('ghost');
+    return sleep(i*stagger).then(()=>fly(m.from,R(t),m.c,m.f0,m.f1,m.o||{})).then(()=>t.classList.remove('ghost'));
+  }));
+}
+function flashRows(gs){
+  [...new Set(gs)].forEach(g=>{const r=$(`.row[data-g="${g}"]`);r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash')});
+}
+
+/* ---------- render ---------- */
+function buildGameDom(){
+  $('#board').innerHTML=G.map((d,i)=>`<div class="row" data-g="${i}" style="--c:${d.c}">
+    <div class="lane l0"></div>
+    <div class="gtile">
+      ${ART.geisha[d.key]?`<i class="gav" style="background-image:url('${ART.geisha[d.key]}')"></i>`:`<i class="sw"></i><span class="gk">${d.k}</span>`}<span class="gn">${d.name}</span><span class="gv">${d.v}</span>
+      <i class="marker"></i></div>
+    <div class="lane l1"></div></div>`).join('');
+  $('#abar').innerHTML=ACTIONS.map((a,i)=>`<button class="tok" data-i="${i}">${actIcon(a.id,'ic')}<span class="t">${a.name}<small>${a.n}장</small></span></button>`).join('')+
+    `<button class="cnl" id="btnCancel">취소</button><button class="cfm" id="btnConfirm" disabled></button>`;
+  $('#deck').innerHTML=backHTML();
+}
+function render(){
+  renderHud(); renderBoard(); renderAction(); renderGuide(); renderHand();
+  $('#deckN').textContent=S.deck.length;
+  $('#rdLabel').textContent='R'+S.round;
+}
+function renderHud(){
+  const active=handOwner();
+  [0,1].forEach(p=>{
+    const el=$(`.pp[data-p="${p}"]`), sc=scoreOf(p);
+    el.classList.toggle('turn',p===active && S.phase!=='result');
+    const sec=S.secret[p], dis=S.discard[p];
+    el.innerHTML=`<div class="fl pn"><span class="seal" style="--pc:${pc(p)}"></span><b>${S.names[p]}</b></div>
+      <div class="ps"><b>${sc.pts}</b>점 · ${sc.cnt}명</div>
+      <div class="fl tk">${ACTIONS.map((a,i)=>`<i class="${S.used[p][i]?'u':''}" title="${a.name}">${actIcon(a.id)}</i>`).join('')}</div>
+      <div class="fl slots">
+        <div class="slot" data-own="${p}" data-k="密">${sec?`<div class="scard" data-uid="${sec.u}">${flipHTML(sec,false)}</div>`:''}</div>
+        <div class="slot sep" data-own="${p}" data-k="捨">${dis[0]?`<div class="scard" data-uid="${dis[0].u}">${flipHTML(dis[0],false)}</div>`:''}</div>
+        <div class="slot" data-own="${p}" data-k="捨">${dis[1]?`<div class="scard" data-uid="${dis[1].u}">${flipHTML(dis[1],false)}</div>`:''}</div>
+      </div>`;
+  });
+}
+function setMarker(i){
+  const m=$(`.row[data-g="${i}"] .marker`), o=S.markers[i];
+  m.style.setProperty('--m',o===0?-1:o===1?1:0);
+  m.style.setProperty('--n',o===-1?1:0);
+  m.className='marker'+(o>=0?' o'+o:'');
+}
+function renderBoard(){
+  G.forEach((d,i)=>{
+    const row=$(`.row[data-g="${i}"]`);
+    [0,1].forEach(p=>{
+      row.querySelector('.l'+p).innerHTML=S.placed[p][i].map(c=>`<div class="mini" data-uid="${c.u}">${faceHTML(c.g)}</div>`).join('');
+    });
+    setMarker(i);
+  });
+}
+function renderAction(){
+  const bar=$('#abar'), p=S.cur;
+  bar.classList.toggle('idle',S.phase!=='act'||ui.busy);
+  bar.classList.toggle('mode',!!ui.mode);
+  $$('.tok',bar).forEach((t,i)=>{
+    t.classList.toggle('used',!!S.used[p][i]);
+    t.classList.toggle('chosen',ui.mode===ACTIONS[i]);
+  });
+  const cf=$('#btnConfirm');
+  if(ui.mode){cf.disabled=ui.sel.length!==ui.mode.n;cf.innerHTML=`${ui.mode.name} 확정<small>${ui.sel.length}/${ui.mode.n}</small>`}
+}
+let lastGuide='';
+function renderGuide(){
+  let h='';
+  if(S.phase==='act'){
+    if(!ui.mode){
+      const left=4-S.used[S.cur].filter(Boolean).length;
+      h=`<span><b>${S.names[S.cur]}님 차례</b> · 남은 액션 ${left}개 중 하나를 고르세요.<br>손패를 누르고 있으면 카드가 보여요.</span>`;
+    } else h=`<span><b>${ui.mode.name}</b> ${ui.mode.why}</span>`;
+  } else if(S.phase==='respond'){
+    h=`<span><b>${S.names[handOwner()]}님</b> 손패를 누르고 있으면<br>내 카드를 보며 고를 수 있어요.</span>`;
+  }
+  if(h!==lastGuide){$('#guide').innerHTML=h?`<div class="in">${h}</div>`:'';lastGuide=h}
+}
+function renderHand(){
+  const p=handOwner();
+  const cards=[...S.hands[p]].sort((a,b)=>a.g-b.g||a.u-b.u);
+  $('#hand').innerHTML=cards.map((c,i)=>`<div class="hcard ${ui.sel.includes(c.u)?'sel':''} ${S.newU===c.u&&S.phase==='act'?'new':''}" data-uid="${c.u}" style="--i:${i}">${flipHTML(c,false)}</div>`).join('');
+  let tip='누르고 있는 동안 보여요';
+  if(ui.mode) tip=`누른 채 카드 위에서 손을 떼면 선택 · ${ui.sel.length}/${ui.mode.n}`;
+  $('#hlabel').innerHTML=`<span class="seal" style="--pc:${pc(p)}"></span><b>${S.names[p]}</b> 손패 ${cards.length}장 · ${tip}`;
+}
+
+/* ---------- hand: hold to peek, release to select ---------- */
+const hz=$('#hz');
+let peek=null;
+function canPeek(){
+  if(!S||ui.busy) return false;
+  if($('#ov-curtain').classList.contains('on')||$('#ov-split').classList.contains('on')||$('#ov-pause').classList.contains('on')||$('#ov-result').classList.contains('on')) return false;
+  return S.phase==='act'||(S.phase==='respond'&&ui.responding);
+}
+hz.addEventListener('pointerdown',e=>{
+  if(!canPeek()) return;
+  e.preventDefault();
+  try{hz.setPointerCapture(e.pointerId)}catch(_){}
+  peek={rects:$$('.hcard').map(el=>({el,u:+el.dataset.uid,r:R(el)})),top:R(hz).top};
+  $('#hand').classList.add('peek'); document.body.classList.add('peeking');
+  vib(8); hover(e);
+});
+hz.addEventListener('pointermove',e=>{if(peek) hover(e)});
+hz.addEventListener('pointerup',()=>{
+  if(!peek) return;
+  const u=ui.hover; endPeek();
+  if(u!=null&&ui.mode&&S.phase==='act') toggleSel(u);
+});
+hz.addEventListener('pointercancel',endPeek);
+function hover(e){
+  let u=null;
+  if(e.clientY>peek.top-80){for(const it of peek.rects){if(e.clientX>=it.r.left&&e.clientX<=it.r.left+it.r.width) u=it.u}}
+  if(u!==ui.hover){peek.rects.forEach(it=>it.el.classList.toggle('hov',it.u===u));ui.hover=u;if(u!=null) vib(3)}
+}
+function endPeek(){
+  if(!peek) return;
+  peek.rects.forEach(it=>it.el.classList.remove('hov'));
+  peek=null; ui.hover=null;
+  $('#hand').classList.remove('peek'); document.body.classList.remove('peeking');
+}
+function toggleSel(u){
+  const n=ui.mode.n, i=ui.sel.indexOf(u);
+  if(i>=0) ui.sel.splice(i,1);
+  else if(ui.sel.length>=n){
+    if(n===1) ui.sel=[u];
+    else {const h=$('#hlabel');h.classList.remove('hint-shake');void h.offsetWidth;h.classList.add('hint-shake');vib([10,40,10]);return}
+  } else ui.sel.push(u);
+  vib(12); renderHand(); renderAction();
+}
+/* 내 밀약·거래 칸 누르고 있는 동안 확인 */
+$('.hud').addEventListener('pointerdown',e=>{
+  const s=e.target.closest('.slot');
+  if(!s||!S||S.phase!=='act'||+s.dataset.own!==S.cur||!s.querySelector('.scard')) return;
+  s.classList.add('peek'); vib(6);
+  const off=()=>{s.classList.remove('peek');window.removeEventListener('pointerup',off);window.removeEventListener('pointercancel',off)};
+  window.addEventListener('pointerup',off); window.addEventListener('pointercancel',off);
+});
+
+/* ---------- action bar ---------- */
+$('#abar').addEventListener('click',e=>{
+  const t=e.target.closest('.tok');
+  if(t&&!ui.mode&&!ui.busy&&S.phase==='act'){
+    const i=+t.dataset.i; if(S.used[S.cur][i]) return;
+    ui.mode=ACTIONS[i]; ui.sel=[]; vib(8);
+    renderAction(); renderGuide(); renderHand(); return;
+  }
+  if(e.target.closest('#btnCancel')){ui.mode=null;ui.sel=[];renderAction();renderGuide();renderHand();return}
+  if(e.target.closest('#btnConfirm')) confirmAction();
+});
+
+/* ---------- flow ---------- */
+async function beginTurn(){
+  ui.busy=true;
+  if(!S.drawn){
+    const dr=R($('#deck'));
+    const c=S.deck.pop();
+    S.hands[S.cur].push(c); S.drawn=true; S.newU=c.u; S.phase='act';
+    save(); render();
+    await moveCards([{c,from:dr,f0:false,f1:false,o:{dur:700}}]);
+  } else {S.phase='act'}
+  ui.busy=false; render();
+}
+async function endTurn(){
+  if(roundOver()) return roundEnd();
+  S.cur=1-S.cur; S.phase='turnStart'; S.drawn=false; S.newU=null;
+  save(); render();
+  await sleep(250);
+  showCurtain('pass');
+}
+function showCurtain(kind){
+  const p=kind==='respond'?1-S.pending.from:S.cur;
+  const left=4-S.used[p].filter(Boolean).length;
+  let msg, btn;
+  if(kind==='respond'){
+    const fn=S.names[S.pending.from];
+    msg=S.pending.type==='gift'
+      ? `${fn}님이 <b>선물</b>을 내밀었어요.<br>3장 중 1장을 골라 가져가세요.`
+      : `${fn}님이 <b>경쟁</b>을 걸었어요.<br>두 묶음 중 하나를 골라 가져가세요.`;
+    btn='받았어요';
+  } else {
+    msg='상대에게 화면이 보이지 않게<br>폰을 건네주세요.'; btn='준비됐어요';
+  }
+  $('#cuBody').innerHTML=`<div class="seal" style="--pc:${pc(p)}">${PK[p]}</div>
+    <div class="nm">${S.names[p]}님 ${kind==='respond'?'선택':'차례'}</div>
+    <p>${msg}</p><small>제 ${S.round} 라운드 · 남은 액션 ${left}개</small>
+    <button class="btn pri" id="cuGo">${btn}</button>`;
+  $('#cuGo').onclick=async()=>{
+    closeOv('ov-curtain'); await sleep(260);
+    if(kind==='respond') openRespond(); else beginTurn();
+  };
+  openOv('ov-curtain');
+}
+
+async function confirmAction(){
+  if(!ui.mode||ui.sel.length!==ui.mode.n||ui.busy) return;
+  const a=ui.mode, p=S.cur, ai=ACTIONS.indexOf(a);
+  const cards=ui.sel.map(u=>S.hands[p].find(c=>c.u===u));
+  if(a.id==='comp'){openSplit(cards);return}
+  ui.busy=true;
+  const from={}; cards.forEach(c=>from[c.u]=R($(`.hcard[data-uid="${c.u}"]`)));
+  const ids=cards.map(c=>c.u);
+  S.hands[p]=S.hands[p].filter(c=>!ids.includes(c.u));
+  S.used[p][ai]=1; ui.mode=null; ui.sel=[]; S.newU=null;
+  if(a.id==='secret'||a.id==='discard'){
+    if(a.id==='secret') S.secret[p]=cards[0]; else S.discard[p].push(...cards);
+    render();
+    await moveCards(cards.map(c=>({c,from:from[c.u],f0:false,f1:false})),110);
+    ui.busy=false; return endTurn();
+  }
+  // 선물
+  S.pending={type:'gift',from:p,cards}; S.phase='respond'; save(); render();
+  await offerFly(cards,from);
+  ui.busy=false; showCurtain('respond');
+}
+async function offerFly(cards,from){
+  const ap=R($('#app')), w=84, h=126, gap=12, tot=cards.length*w+(cards.length-1)*gap;
+  await Promise.all(cards.map((c,i)=>sleep(i*90).then(()=>fly(from[c.u],
+    {left:ap.left+(ap.width-tot)/2+i*(w+gap),top:ap.top+ap.height*.32,width:w,height:h},c,false,true,{fadeOut:true,dur:620}))));
+}
+
+/* --- 경쟁: 두 묶음 나누기 --- */
+function openSplit(cards){
+  ui.split={cards,grp:[0,0,1,1]};
+  renderSplit(); openOv('ov-split');
+}
+function renderSplit(popIdx){
+  const {cards,grp}=ui.split, me=S.cur;
+  const tray=t=>{
+    const list=cards.map((c,i)=>({c,i})).filter(x=>grp[x.i]===t);
+    return `<div class="tray ${list.length===2?'ok':''}"><div class="tl"><span>묶음 ${'AB'[t]}</span><span>${list.length}/2</span></div>
+      <div class="tc">${list.map(x=>`<button class="ocard ${x.i===popIdx?'pop':''}" data-i="${x.i}"><div class="cardbox">${faceHTML(x.c.g)}</div>${cntTag(x.c.g,me)}</button>`).join('')}</div></div>`;
+  };
+  const ok=grp.filter(g=>g===0).length===2;
+  $('#spBody').innerHTML=`<div class="hd">競 · 경쟁</div><h3>두 묶음으로 나누세요</h3>
+    <p class="ds">카드를 누르면 반대 묶음으로 옮겨져요.<br>상대가 한 묶음을 고르고, 남은 묶음이 내 것이 됩니다.</p>
+    ${tray(0)}${tray(1)}
+    <div class="btns"><button class="btn sm" id="spCancel">다시 고르기</button><button class="btn sm pri" id="spOk" ${ok?'':'disabled'}>이대로 내밀기</button></div>`;
+}
+$('#spBody').addEventListener('click',e=>{
+  const oc=e.target.closest('.ocard');
+  if(oc){const i=+oc.dataset.i;ui.split.grp[i]=1-ui.split.grp[i];vib(6);renderSplit(i);return}
+  if(e.target.closest('#spCancel')){closeOv('ov-split');ui.split=null;return}
+  if(e.target.closest('#spOk')) confirmSplit();
+});
+async function confirmSplit(){
+  const {cards,grp}=ui.split, p=S.cur;
+  const from={}; $$('#spBody .ocard').forEach(el=>{const c=cards[+el.dataset.i];from[c.u]=R(el.querySelector('.cardbox'))});
+  const piles=[cards.filter((_,i)=>grp[i]===0),cards.filter((_,i)=>grp[i]===1)];
+  const ids=cards.map(c=>c.u);
+  S.hands[p]=S.hands[p].filter(c=>!ids.includes(c.u));
+  S.used[p][3]=1; ui.mode=null; ui.sel=[]; S.newU=null; ui.split=null;
+  S.pending={type:'comp',from:p,piles}; S.phase='respond'; save();
+  ui.busy=true; closeOv('ov-split'); render();
+  await sleep(420); ui.busy=false;
+  showCurtain('respond');
+}
+
+/* --- 응답: 선물·경쟁 고르기 --- */
+function cntTag(g,me){
+  const o=S.markers[g];
+  return `<span class="cnt"><i class="mk ${o>=0?'o'+o:''}"></i>나 <b>${S.placed[me][g].length}</b> · 상대 <b>${S.placed[1-me][g].length}</b></span>`;
+}
+function openRespond(){
+  ui.responding=true; ui.pick=null; render();
+  const P=S.pending, r=1-P.from, fn=S.names[P.from];
+  let body;
+  if(P.type==='gift'){
+    body=`<div class="hd">贈 · 선물</div><h3>1장을 골라 가져가세요</h3>
+      <p class="ds">고른 1장은 내 쪽, 나머지 2장은 ${fn}님 쪽에 놓여요.<br>카드 아래 숫자는 지금 놓인 장수예요.</p>
+      <div class="offer gift">${P.cards.map((c,i)=>`<button class="ocard" data-i="${i}"><div class="cardbox" data-ou="${c.u}">${faceHTML(c.g)}</div>${cntTag(c.g,r)}</button>`).join('')}</div>`;
+  } else {
+    body=`<div class="hd">競 · 경쟁</div><h3>한 묶음을 골라 가져가세요</h3>
+      <p class="ds">고른 묶음은 내 쪽, 다른 묶음은 ${fn}님 쪽에 놓여요.<br>카드 아래 숫자는 지금 놓인 장수예요.</p>
+      <div class="offer comp">${P.piles.map((pl,i)=>`<button class="pile" data-i="${i}"><span class="pl">묶음 ${'AB'[i]}</span><div class="pc">${pl.map(c=>`<div class="ocard"><div class="cardbox" data-ou="${c.u}">${faceHTML(c.g)}</div>${cntTag(c.g,r)}</div>`).join('')}</div></button>`).join('')}</div>`;
+  }
+  $('#rpBody').innerHTML=body+`<div class="btns"><button class="btn pri" id="rpOk" disabled>${P.type==='gift'?'이 카드 가져가기':'이 묶음 가져가기'}</button></div>`;
+  openOv('ov-respond');
+}
+$('#rpBody').addEventListener('click',e=>{
+  const t=e.target.closest('.offer.gift .ocard, .pile');
+  if(t){
+    ui.pick=+t.dataset.i; vib(8);
+    $$('#rpBody .offer > *').forEach((el,i)=>el.classList.toggle('pick',i===ui.pick));
+    $('#rpBody .offer').classList.add('dimmed');
+    $('#rpOk').disabled=false; return;
+  }
+  if(e.target.closest('#rpOk')) confirmRespond();
+});
+async function confirmRespond(){
+  if(ui.pick==null||ui.busy) return;
+  const P=S.pending, r=1-P.from;
+  let mine,theirs;
+  if(P.type==='gift'){mine=[P.cards[ui.pick]];theirs=P.cards.filter((_,i)=>i!==ui.pick)}
+  else {mine=P.piles[ui.pick];theirs=P.piles[1-ui.pick]}
+  const from={}; $$('#rpBody [data-ou]').forEach(el=>from[el.dataset.ou]=R(el));
+  mine.forEach(c=>S.placed[r][c.g].push(c));
+  theirs.forEach(c=>S.placed[P.from][c.g].push(c));
+  S.pending=null; ui.responding=false; ui.pick=null; ui.busy=true;
+  S.cur=r; S.phase='turnStart'; S.drawn=false; S.newU=null;
+  render(); closeOv('ov-respond',true);
+  await moveCards([...mine,...theirs].map(c=>({c,from:from[c.u],f0:true,f1:true,o:{dur:720}})),110);
+  flashRows([...mine,...theirs].map(c=>c.g));
+  await sleep(350);
+  ui.busy=false;
+  if(roundOver()) return roundEnd();
+  save();
+  await banner(`${S.names[r]}님 차례`,'폰을 그대로 들고 이어서 진행하세요',1400);
+  beginTurn();
+}
+
+/* --- 라운드 --- */
+async function roundIntro(){
+  ui.busy=true; render();
+  const dr=R($('#deck'));
+  // 제외 카드 1장
+  const ghost=document.createElement('div'); ghost.className='fly';
+  const ap=R($('#app'));
+  ghost.style.cssText=`position:absolute;left:${dr.left-ap.left}px;top:${dr.top-ap.top}px;width:${dr.width}px;height:${dr.height}px`;
+  ghost.innerHTML=`<div class="flip">${`<div class="side front"></div><div class="side back">${backHTML()}</div>`}</div>`;
+  $('#app').appendChild(ghost);
+  ghost.animate([{transform:'none',opacity:1},{transform:'translate(0,60px) rotate(-14deg) scale(1.6)',opacity:1,offset:.4},{transform:'translate(-40px,30px) rotate(-30deg) scale(1.2)',opacity:0}],
+    {duration:1100,easing:EASE,fill:'forwards'}).finished.then(()=>ghost.remove());
+  const deal=S.hands[S.cur].map(c=>({c,from:dr,f0:false,f1:false,o:{dur:620,lift:30}}));
+  await Promise.all([
+    banner(`제 ${S.round} 라운드`,`카드 1장을 제외하고 6장씩 나눠요 · ${S.names[S.start]}님 선`,1700),
+    sleep(500).then(()=>moveCards(deal,70))
+  ]);
+  ui.busy=false;
+}
+async function roundEnd(){
+  ui.busy=true; S.phase='reveal'; render();
+  await banner('라운드 종료','밀약 카드를 공개합니다',1200);
+  for(const p of [0,1]){
+    const c=S.secret[p]; if(!c) continue;
+    const el=$(`.scard[data-uid="${c.u}"]`), from=el?R(el):null;
+    S.secret[p]=null; S.placed[p][c.g].push(c);
+    renderHud(); renderBoard();
+    await moveCards([{c,from,f0:false,f1:true,o:{dur:800}}]);
+    flashRows([c.g]); await sleep(250);
+  }
+  await sleep(400);
+  for(let i=0;i<G.length;i++){
+    const a=S.placed[0][i].length, b=S.placed[1][i].length, prev=S.markers[i];
+    if(a>b) S.markers[i]=0; else if(b>a) S.markers[i]=1;
+    if(S.markers[i]!==prev){setMarker(i);flashRows([i]);vib(10);await sleep(260)}
+    else await sleep(90);
+  }
+  renderHud();
+  await sleep(900);
+  const s0=scoreOf(0), s1=scoreOf(1);
+  let winner=null, reason='';
+  if(s0.pts>=11){winner=0;reason='매력 점수 11점 달성'}
+  else if(s1.pts>=11){winner=1;reason='매력 점수 11점 달성'}
+  else if(s0.cnt>=4){winner=0;reason='게이샤 4명의 호감'}
+  else if(s1.cnt>=4){winner=1;reason='게이샤 4명의 호감'}
+  S.lastResult={s:[s0,s1],winner,reason}; S.phase='result';
+  save(); ui.busy=false; render();
+  showResult();
+}
+function showResult(){
+  const r=S.lastResult, w=r.winner;
+  const col=p=>`<div class="${w===p?'win':''}" style="--pc:${pc(p)}">
+    <div class="fl"><span class="seal" style="--pc:${pc(p)}"></span>${S.names[p]}</div>
+    <div class="pt">${r.s[p].pts}<small>점</small></div><div class="gc">게이샤 ${r.s[p].cnt}명</div>
+    <div class="chips">${S.markers.map((o,i)=>o===p?`<i style="--c:${G[i].c}">${G[i].k}</i>`:'').join('')}</div></div>`;
+  $('#rsBody').innerHTML=`<div class="hd">第 ${S.round} 局</div>
+    <h3>${w!=null?`${S.names[w]}님 승리`:`제 ${S.round} 라운드 결과`}</h3>
+    <p class="rs">${w!=null?r.reason:'승부가 나지 않았어요. 호감 마커는 그대로 남아요.'}</p>
+    <div class="res">${col(0)}${col(1)}</div>
+    <div class="btns">${w!=null
+      ?`<button class="btn pri" id="rsAgain">같은 이름으로 다시 하기</button><button class="btn" id="rsHome">처음 화면으로</button>`
+      :`<button class="btn pri" id="rsNext">다음 라운드 · ${S.names[1-S.start]}님 선</button>`}</div>`;
+  openOv('ov-result');
+}
+$('#rsBody').addEventListener('click',async e=>{
+  if(e.target.closest('#rsNext')){
+    closeOv('ov-result'); await sleep(350);
+    S.start=1-S.start; startRound(); save();
+    await roundIntro(); showCurtain('pass');
+  } else if(e.target.closest('#rsAgain')){
+    closeOv('ov-result'); await sleep(350); newGame(S.names);
+  } else if(e.target.closest('#rsHome')){
+    closeOv('ov-result'); try{localStorage.removeItem(KEY)}catch(_){}; show('scr-title');
+  }
+});
+
+async function newGame(names){
+  S=newState(names); startRound(); save();
+  ui.mode=null; ui.sel=[];
+  show('scr-game'); requestWake(); render();
+  await sleep(650);
+  await roundIntro(); showCurtain('pass');
+}
+function resumeGame(){
+  S=load(); if(!S) return;
+  ui.mode=null; ui.sel=[]; ui.busy=false; ui.responding=false;
+  show('scr-game'); requestWake(); render();
+  setTimeout(()=>{
+    if(S.phase==='respond') showCurtain('respond');
+    else if(S.phase==='result') showResult();
+    else showCurtain('pass');
+  },500);
+}
+
+/* ---------- title / setup / pause ---------- */
+function refreshResume(){
+  const s=load();
+  $('#btnResume').style.display=(s&&!(s.phase==='result'&&s.lastResult&&s.lastResult.winner!=null))?'':'none';
+}
+$('#btnStart').onclick=()=>show('scr-setup');
+$('#btnRules').onclick=()=>openRules('scr-title');
+$('#btnResume').onclick=resumeGame;
+$('#btnSetupBack').onclick=()=>show('scr-title');
+$('#btnGo').onclick=()=>{
+  const n=[$('#n0').value.trim()||'플레이어 1',$('#n1').value.trim()||'플레이어 2'];
+  newGame(n);
+};
+$('#btnPause').onclick=()=>{if(!ui.busy) openOv('ov-pause')};
+$('#psResume').onclick=()=>closeOv('ov-pause');
+$('#psRules').onclick=()=>{closeOv('ov-pause');openRules('scr-game')};
+$('#psHome').onclick=()=>{closeOv('ov-pause');closeOv('ov-curtain',true);closeOv('ov-respond',true);closeOv('ov-split',true);show('scr-title')};
+
+/* ---------- rules ---------- */
+const RULES=[
+  {h:'일곱 명의 게이샤,<br>호감을 더 얻는 쪽이 이겨요', b:`
+    <p>두 사람이 번갈아 카드를 놓으며 게이샤의 호감을 겨루는 게임입니다.</p>
+    <p>라운드가 끝날 때, 각 게이샤 앞에 <span class="em">카드를 더 많이 놓은 사람</span>이 그 게이샤의 호감 마커를 가져가요.</p>
+    <p><b>승리 조건</b><br>매력 점수 합계 <span class="em">11점 이상</span>, 또는 게이샤 <span class="em">4명</span>의 호감.<br>11점 조건을 먼저 확인합니다.</p>
+    ${boardDemoHTML()}`},
+  {h:'전체 카드 수는<br>게이샤의 매력 점수만큼', b:`
+    <div class="ru-cards">${G.map((d,i)=>`<div class="cardbox">${faceHTML(i)}</div>`).join('')}</div>
+    <p>5점 게이샤의 카드는 5장, 2점 게이샤는 2장. 모두 21장이에요.</p>
+    <p>라운드마다 <span class="em">1장은 아무도 모르게 제외</span>되고, 두 사람이 6장씩 받고 시작합니다.</p>`},
+  {h:'내 차례에<br>하는 일', b:`
+    <div class="ru-step"><span class="k n">1</span><div><b>카드 1장 뽑기</b><span>차례가 시작되면 자동으로 뽑혀요.</span></div></div>
+    <div class="ru-step"><span class="k n">2</span><div><b>액션 1개 사용</b><span>아직 쓰지 않은 액션 중 하나를 골라요.</span></div></div>
+    <div class="ru-step"><span class="k n">3</span><div><b>폰 건네기</b><span>상대에게 화면이 보이지 않게 넘겨요.</span></div></div>
+    <p style="margin-top:16px">액션 4개는 라운드마다 <span class="em">한 번씩 모두</span> 써야 해요. 서로 4번씩, 8번의 차례가 지나면 라운드가 끝납니다.</p>`},
+  {h:'네 가지 액션', b:ACTIONS.map(a=>`<div class="ru-step"><span class="k ic">${actIcon(a.id)}</span><div><b>${a.name} · ${a.n}장</b><span>${a.why}</span></div></div>`).join('')},
+  {h:'라운드가<br>끝나면', b:`
+    <div class="ru-step"><span class="k n">1</span><div><b>밀약 카드 공개</b><span>숨겨 둔 1장이 각자 쪽에 놓여요.</span></div></div>
+    <div class="ru-step"><span class="k n">2</span><div><b>게이샤별 비교</b><span>더 많이 놓은 쪽으로 마커가 옮겨 가요. 같으면 마커는 제자리.</span></div></div>
+    <div class="ru-step"><span class="k n">3</span><div><b>승리 확인</b><span>조건을 채운 사람이 없으면 선을 바꿔 다음 라운드로. 마커는 그대로 남아요.</span></div></div>`},
+  {h:'이 앱에서<br>조작하는 법', b:`
+    <div class="ru-step"><span class="k">手</span><div><b>손패는 누르고 있는 동안만</b><span>손을 떼면 바로 뒷면으로 돌아가요.</span></div></div>
+    <div class="ru-step"><span class="k">選</span><div><b>누른 채 옮겨서 선택</b><span>액션을 고른 뒤, 손패를 누른 채 원하는 카드 위로 손가락을 옮겨 떼면 선택돼요.</span></div></div>
+    <div class="ru-step"><span class="k">密</span><div><b>내 밀약·거래 칸</b><span>상단의 내 칸을 누르고 있으면 숨긴 카드를 확인할 수 있어요.</span></div></div>
+    <div class="ru-step"><span class="k">数</span><div><b>고를 때 참고 숫자</b><span>선물·경쟁을 받을 땐 카드마다 지금 놓인 장수가 표시돼요.</span></div></div>`},
+];
+let rp=0, rulesBack='scr-title';
+function buildRules(){
+  $('#ruTrack').innerHTML=RULES.map((r,i)=>`<div class="ru-page"><div class="ru-no">${'一二三四五六'[i]}</div><h2>${r.h}</h2>${r.b}</div>`).join('');
+  $('#ruDots').innerHTML=RULES.map(()=>'<i></i>').join('');
+}
+function updRules(){
+  const dm=$('#demo');
+  if(dm){dm.classList.remove('play');if(rp===0){void dm.offsetWidth;setTimeout(()=>{if(rp===0)dm.classList.add('play')},450)}}
+  $('#ruTrack').style.transform=`translateX(${-rp*100}%)`;
+  $$('#ruDots i').forEach((d,i)=>d.classList.toggle('on',i===rp));
+  $('#ruPrev').disabled=rp===0;
+  $('#ruNext').textContent=rp===RULES.length-1?'닫기':'다음';
+}
+function openRules(back){rulesBack=back;rp=0;updRules();$$('.ru-page').forEach(p=>p.scrollTop=0);show('scr-rules')}
+$('#ruPrev').onclick=()=>{if(rp>0){rp--;updRules()}};
+$('#ruNext').onclick=()=>{if(rp<RULES.length-1){rp++;updRules()}else show(rulesBack)};
+$('#ruBack').onclick=()=>show(rulesBack);
+(()=>{let sx=null,sy=0;const v=$('#ruView');
+  v.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});
+  v.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){if(dx<0&&rp<RULES.length-1)rp++;else if(dx>0&&rp>0)rp--;updRules()}});
+})();
+
+/* ---------- title art ---------- */
+function titleArt(){
+  if(ART.title){$('#titleBg').innerHTML=`<img src="${ART.title}" alt="">`;return}
+  const lantern=(x,y,l)=>`<line x1="${x}" y1="${y-l}" x2="${x}" y2="${y-9}" stroke="#24212a" stroke-width="1"/>
+    <rect x="${x-6}" y="${y-11}" width="12" height="3" fill="#24212a"/><ellipse cx="${x}" cy="${y+3}" rx="8" ry="12" fill="#c8442f"/>
+    <line x1="${x-7}" y1="${y}" x2="${x+7}" y2="${y}" stroke="#8f2e20" stroke-width=".7"/><line x1="${x-7}" y1="${y+6}" x2="${x+7}" y2="${y+6}" stroke="#8f2e20" stroke-width=".7"/>
+    <rect x="${x-5}" y="${y+14}" width="10" height="3" fill="#24212a"/>`;
+  $('#titleBg').innerHTML=`<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5eee3"/><stop offset=".55" stop-color="#efe2d1"/><stop offset="1" stop-color="#e4cdb8"/></linearGradient>
+  <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f7d7c4" stop-opacity=".8"/><stop offset="1" stop-color="#f7d7c4" stop-opacity="0"/></radialGradient></defs>
+  <rect width="390" height="844" fill="url(#sky)"/>
+  <circle cx="195" cy="236" r="190" fill="url(#glow)"/>
+  <circle cx="195" cy="236" r="112" fill="#c8442f" opacity=".9"/>
+  <path d="M0 520 Q 80 470 160 500 T 390 470 V844 H0Z" fill="#3a3540" opacity=".10"/>
+  <path d="M0 565 Q 120 520 240 556 T 390 540 V844 H0Z" fill="#3a3540" opacity=".16"/>
+  <path d="M150 640 L240 640 L390 844 L0 844Z" fill="#d8c3ad"/>
+  <g fill="#24212a">
+    <path d="M0 575 L34 578 L34 590 L82 600 L82 612 L130 626 L130 640 L156 646 L156 844 L0 844Z"/>
+    <path d="M-4 572 L40 576 L36 582 L-4 580Z"/><path d="M28 592 L88 600 L84 606 L28 598Z"/><path d="M76 610 L136 624 L132 630 L76 616Z"/>
+    <path d="M390 575 L356 578 L356 590 L308 600 L308 612 L260 626 L260 640 L234 646 L234 844 L390 844Z"/>
+    <path d="M394 572 L350 576 L354 582 L394 580Z"/><path d="M362 592 L302 600 L306 606 L362 598Z"/><path d="M314 610 L254 624 L258 630 L314 616Z"/>
+  </g>
+  <g opacity=".85">${lantern(20,606,24)}${lantern(64,622,20)}${lantern(108,640,14)}${lantern(370,606,24)}${lantern(326,622,20)}${lantern(282,640,14)}</g>
+  <g stroke="#2a2420" stroke-width="3" fill="none" stroke-linecap="round"><path d="M-10 70 C 60 90 110 80 170 130"/><path d="M70 86 C 90 60 110 52 140 50" stroke-width="2"/><path d="M120 104 C 130 120 128 140 140 156" stroke-width="1.6"/></g>
+  <g fill="#e7a1b0">${[[40,80],[92,84],[140,50],[160,124],[128,112],[140,156],[66,70],[112,62]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${5+i%3}"/><circle cx="${x}" cy="${y}" r="1.6" fill="#b4432f"/>`).join('')}</g>
+  </svg>`;
+}
+
+/* ---------- petals ---------- */
+const petals=(()=>{
+  const cv=$('#petals'),ctx=cv.getContext('2d');let ps=[],raf=0,on=false,dpr=1;
+  const size=()=>{dpr=devicePixelRatio||1;cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr};
+  const mk=init=>({x:Math.random()*cv.width,y:init?Math.random()*cv.height:-20*dpr,s:(6+Math.random()*7)*dpr,
+    vy:(.35+Math.random()*.55)*dpr,vx:(-.15+Math.random()*.45)*dpr,a:Math.random()*6.28,va:-.02+Math.random()*.04,ph:Math.random()*6.28});
+  function tick(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    for(const p of ps){
+      p.ph+=.02;p.x+=p.vx+Math.sin(p.ph)*.35*dpr;p.y+=p.vy;p.a+=p.va;
+      if(p.y>cv.height+20*dpr||p.x>cv.width+30*dpr) Object.assign(p,mk(false));
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.scale(1,Math.abs(Math.cos(p.ph*1.3))*.6+.4);
+      ctx.fillStyle='rgba(222,148,165,.7)';ctx.beginPath();ctx.moveTo(0,-p.s/2);
+      ctx.bezierCurveTo(p.s/2,-p.s/2,p.s/2,p.s/3,0,p.s/2);ctx.bezierCurveTo(-p.s/2,p.s/3,-p.s/2,-p.s/2,0,-p.s/2);ctx.fill();ctx.restore();
+    }
+    if(on) raf=requestAnimationFrame(tick);
+  }
+  addEventListener('resize',()=>{if(on)size()});
+  return {start(){if(on)return;on=true;size();if(!ps.length)ps=Array.from({length:22},()=>mk(true));raf=requestAnimationFrame(tick)},
+          stop(){on=false;cancelAnimationFrame(raf)}};
+})();
+
+/* ---------- misc ---------- */
+let wake=null;
+async function requestWake(){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#scr-game').classList.contains('on')) requestWake()});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.btn,.tok,.cnl,.cfm'); if(!b||b.disabled) return;
+  const r=b.getBoundingClientRect(),s=document.createElement('span'),d=Math.max(r.width,r.height)*2;
+  s.className='rip';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;
+  b.appendChild(s);setTimeout(()=>s.remove(),700);
+});
+
+loadArt().then(()=>{titleArt(); buildGameDom(); buildRules(); requestAnimationFrame(()=>show('scr-title'));});
+</script>
+</body>
+</html>
