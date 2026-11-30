@@ -243,7 +243,7 @@ body.peeking .board,body.peeking .hud{opacity:.45;filter:saturate(.6)}
 .hlabel b{color:var(--ink);font-weight:700}
 body.peeking .hlabel{opacity:0}
 .hand{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;padding:0 10px}
-.hcard{position:relative;width:58px;height:87px;margin:0 -4px;flex:none;perspective:700px;transition:transform .34s var(--ease)}
+.hcard{position:relative;width:58px;height:87px;margin:0 -4px;flex:none;perspective:700px;transition:transform .16s ease-out}
 .flip{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(180deg);transition:transform .5s var(--ease)}
 .flip.up{transform:rotateY(0)}
 /* 뒷면에 앞면 숫자가 비쳐 보이는 기기 대비: 반쯤 돌았을 때 앞·뒤를 확실히 숨김 */
@@ -251,12 +251,14 @@ body.peeking .hlabel{opacity:0}
 .flip .back{visibility:visible;transition:visibility 0s .22s}
 .flip.up .front,.hand.peek .flip .front,.slot.peek .flip .front{visibility:visible}
 .flip.up .back,.hand.peek .flip .back,.slot.peek .flip .back{visibility:hidden}
-.hand.peek .flip .side{transition-delay:calc(.22s + var(--i,0)*26ms)}
+.hand .flip,.hand .flip .side{transition:none}
+.hand.peek .front{animation:peekIn .14s ease-out}
+@keyframes peekIn{from{opacity:.55;transform:scale(.95)}to{opacity:1;transform:none}}
 .side{position:absolute;inset:0;border-radius:6px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .side.back{transform:rotateY(180deg)}
 .scard .side{border-radius:3px;box-shadow:none}
-.hand.peek .flip{transform:rotateY(0);transition-delay:calc(var(--i)*26ms)}
+.hand.peek .flip{transform:rotateY(0)}
 .hcard.sel{transform:translateY(-16px)}
 .hcard.sel .side{box-shadow:0 0 0 2px var(--p1),0 6px 12px rgba(0,0,0,.2)}
 .hcard.hov{transform:translateY(-50px) scale(1.3);z-index:9}
