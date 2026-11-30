@@ -180,8 +180,8 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 #deckN{font:600 12px var(--serif)}
 .mid .icon-btn{width:34px;height:28px;font-size:17px}
 
-.board{flex:1;min-height:0;display:grid;grid-template-rows:repeat(7,1fr);gap:3px;padding:6px 6px;transition:filter .4s,opacity .4s}
-body.peeking .board,body.peeking .hud{opacity:.45;filter:saturate(.6)}
+.board{flex:1;min-height:0;display:grid;grid-template-rows:repeat(7,1fr);gap:3px;padding:6px 6px;transition:opacity .25s ease}
+body.peeking .board,body.peeking .hud{opacity:.5}
 .row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 108px minmax(0,1fr);align-items:center;min-height:0}
 .row::before{content:'';position:absolute;left:4px;right:4px;top:50%;height:1px;background:var(--line);opacity:.7}
 .lane{position:relative;display:flex;align-items:center;height:100%;padding:3px 0;min-width:0}
@@ -251,9 +251,12 @@ body.peeking .hlabel{opacity:0}
 .flip .back{visibility:visible;transition:visibility 0s .22s}
 .flip.up .front,.hand.peek .flip .front,.slot.peek .flip .front{visibility:visible}
 .flip.up .back,.hand.peek .flip .back,.slot.peek .flip .back{visibility:hidden}
-.hand .flip,.hand .flip .side{transition:none}
-.hand.peek .front{animation:peekIn .14s ease-out}
-@keyframes peekIn{from{opacity:.55;transform:scale(.95)}to{opacity:1;transform:none}}
+.hand .flip{transition:transform .2s ease-in-out;will-change:transform}
+/* 90°를 지나는 순간(0.1초)에 맞춰 앞·뒤 교대 — 빈 화면이 끼지 않게 살짝 겹침 */
+.hand .flip .front{transition:visibility 0s .11s}
+.hand .flip .back{transition:visibility 0s .09s}
+.hand.peek .flip .front{transition-delay:.09s}
+.hand.peek .flip .back{transition-delay:.11s}
 .side{position:absolute;inset:0;border-radius:6px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .side.back{transform:rotateY(180deg)}
@@ -560,7 +563,7 @@ function flipHTML(c,up){
 
 /* ---------- state ---------- */
 let S = null;
-const ui = {mode:null, sel:[], busy:false, hover:null, responding:false, pick:null, split:null};
+const ui = {mode:null, sel:[], busy:false, hover:null, responding:false, pick:null, split:null, dealing:false};
 
 function newState(names){
   return {names, round:0, start:0, cur:0, deck:[], removed:null, hands:[[],[]],
@@ -580,6 +583,7 @@ function startRound(){
   S.secret=[null,null]; S.discard=[[],[]];
   S.used=[[0,0,0,0],[0,0,0,0]];
   S.pending=null; S.cur=S.start; S.phase='turnStart'; S.drawn=false; S.newU=null; S.lastResult=null;
+  ui.dealing=true;
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.names?s:null}catch(e){return null}}
@@ -728,7 +732,7 @@ function renderGuide(){
 function renderHand(){
   const p=handOwner();
   const cards=[...S.hands[p]].sort((a,b)=>a.g-b.g||a.u-b.u);
-  $('#hand').innerHTML=cards.map((c,i)=>`<div class="hcard ${ui.sel.includes(c.u)?'sel':''} ${S.newU===c.u&&S.phase==='act'?'new':''}" data-uid="${c.u}" style="--i:${i}">${flipHTML(c,false)}</div>`).join('');
+  $('#hand').innerHTML=cards.map((c,i)=>`<div class="hcard ${ui.dealing?'ghost':''} ${ui.sel.includes(c.u)?'sel':''} ${S.newU===c.u&&S.phase==='act'?'new':''}" data-uid="${c.u}" style="--i:${i}">${flipHTML(c,false)}</div>`).join('');
   let tip='누르고 있는 동안 보여요';
   if(ui.mode) tip=`누른 채 카드 위에서 손을 떼면 선택 · ${ui.sel.length}/${ui.mode.n}`;
   $('#hlabel').innerHTML=`<span class="seal" style="--pc:${pc(p)}"></span><b>${S.names[p]}</b> 손패 ${cards.length}장 · ${tip}`;
@@ -759,8 +763,17 @@ hz.addEventListener('pointerup',()=>{
 hz.addEventListener('pointercancel',endPeek);
 function hover(e){
   let u=null;
-  if(e.clientY>peek.top-80){for(const it of peek.rects){if(e.clientX>=it.r.left&&e.clientX<=it.r.left+it.r.width) u=it.u}}
-  if(u!==ui.hover){peek.rects.forEach(it=>it.el.classList.toggle('hov',it.u===u));ui.hover=u;if(u!=null) vib(3)}
+  if(e.clientY>peek.top-80){
+    let best=null,bd=1e9,cur=null;
+    for(const it of peek.rects){
+      const d=Math.abs(e.clientX-(it.r.left+it.r.width/2));
+      if(d<bd){bd=d;best=it}
+      if(it.u===ui.hover) cur={it,d};
+    }
+    // 지금 들린 카드는 다른 카드보다 10px 이상 가까워질 때만 바꿈 (경계에서 떨림 방지)
+    u = (cur && cur.d-bd<10 && cur.d<cur.it.r.width) ? cur.it.u : (best&&bd<best.r.width?best.u:null);
+  }
+  if(u!==ui.hover){peek.rects.forEach(it=>it.el.classList.toggle('hov',it.u===u));ui.hover=u}
 }
 function endPeek(){
   if(!peek) return;
@@ -975,7 +988,7 @@ async function roundIntro(){
     banner(`제 ${S.round} 라운드`,`카드 1장을 제외하고 6장씩 나눠요 · ${S.names[S.start]}님 선`,1700),
     sleep(500).then(()=>moveCards(deal,70))
   ]);
-  ui.busy=false;
+  ui.dealing=false; ui.busy=false;
 }
 async function roundEnd(){
   ui.busy=true; S.phase='reveal'; render();
