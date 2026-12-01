@@ -98,6 +98,20 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .ru-page p{font-size:15px;line-height:1.8;margin:0 0 14px;color:#3b3631}
 .ru-page .em{background:linear-gradient(transparent 62%,rgba(180,67,47,.18) 62%)}
 .ru-cards{display:flex;gap:6px;margin:18px 0}
+.ru-roster{margin:14px 0 16px;border-top:1px solid var(--line)}
+.ru-r{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.ru-r .av{flex:none;width:42px;height:42px;border-radius:50%;background:50% 20%/165% auto no-repeat var(--washi);box-shadow:0 0 0 1.5px var(--c);display:grid;place-items:center;font-style:normal}
+.ru-r .av b{font:500 18px var(--serif);color:var(--c)}
+.ru-r .nm{width:78px;flex:none;font-size:13.5px;font-weight:700;line-height:1.3}
+.ru-r .nm small{display:block;font-size:11px;font-weight:400;color:var(--ink2)}
+.ru-r .pts{width:34px;flex:none;font:600 18px var(--serif)}
+.ru-r .pts small{font-size:11px;font-weight:400;margin-left:1px}
+.ru-r .stk{display:flex;flex:1;min-width:0}
+.ru-r .stk .cardbox{width:27px;flex:none;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.ru-r .stk .cardbox+.cardbox{margin-left:-9px}
+.ru-r .stk .fn{display:none}
+.ru-step .k.bk{position:relative;width:30px;height:44px;border:0;margin:0 5px;border-radius:3px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.demo .dav{width:22px;height:22px;border-radius:50%;background:50% 20%/165% auto no-repeat var(--paper);box-shadow:0 0 0 1.2px var(--c)}
 .ru-cards .cardbox{flex:1}
 .cardbox{position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .ru-step{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
@@ -342,6 +356,9 @@ body.peeking .hlabel{opacity:0}
 @keyframes pop{from{transform:scale(.8);opacity:.3}to{transform:none;opacity:1}}
 .rp .btns{display:flex;gap:8px;justify-content:center}
 
+#ov-result.peekboard{opacity:0;transition:opacity .2s ease}
+.res .chips i.cav{width:26px;height:26px;border-radius:50%;background:50% 20%/165% auto no-repeat var(--washi);box-shadow:0 0 0 1.5px var(--c)}
+.rs-hint{font-size:12px;color:var(--ink2);margin:-8px 0 16px}
 #ov-result,#ov-pause{background:rgba(34,31,28,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .card-panel{width:calc(100% - 36px);max-width:400px;background:var(--paper);border-radius:4px;padding:26px 22px 22px;text-align:center;
   box-shadow:0 24px 60px rgba(0,0,0,.25)}
@@ -547,7 +564,7 @@ function boardDemoHTML(){
     const lane=(n,side)=>Array.from({length:n},()=>`<div class="dm" style="--dd:${(k++)*45}ms">${faceHTML(i)}</div>`).join('');
     const mk=own[i]>=0?`o${own[i]}`:'';
     return `<div class="dr" style="--c:${d.c}"><div class="dl a">${lane(D[i][0])}</div>
-      <div class="dt"><b>${d.k}</b><em>${d.v}</em><i class="dk ${mk}" style="--md:${900+(own[i]>=0?(m++)*170:0)}ms"></i></div>
+      <div class="dt">${ART.geisha[d.key]?`<i class="dav" style="background-image:url('${ART.geisha[d.key]}')"></i>`:`<b>${d.k}</b>`}<em>${d.v}</em><i class="dk ${mk}" style="--md:${900+(own[i]>=0?(m++)*170:0)}ms"></i></div>
       <div class="dl b">${lane(D[i][1])}</div></div>`;
   }).join('');
   const sc=p=>{let t=0,c=0;own.forEach((o,i)=>{if(o===p){t+=G[i].v;c++}});return [t,c]};
@@ -557,7 +574,7 @@ function boardDemoHTML(){
     ${rows}
     <div class="df"><div><b>${a[0]}</b>점 · ${a[1]}명</div><div><b>${b[0]}</b>점 · ${b[1]}명</div></div>
   </div>
-  <p class="demo-cap"><i></i>호감 마커는 카드를 더 많이 놓은 쪽으로 옮겨 가요.<br>장수가 같으면(柳·竹) 마커는 원래 자리에 그대로 남아요.</p>`;
+  <p class="demo-cap"><i></i>호감 마커는 카드를 더 많이 놓은 쪽으로 옮겨 가요.<br>장수가 같으면(야나기·타케) 마커는 원래 자리에 그대로 남아요.</p>`;
 }
 const KEY = 'hanamikoji-proto-v1';
 
@@ -1058,16 +1075,27 @@ function showResult(){
   const col=p=>`<div class="${w===p?'win':''}" style="--pc:${pc(p)}">
     <div class="fl"><span class="seal" style="--pc:${pc(p)}"></span>${S.names[p]}</div>
     <div class="pt">${r.s[p].pts}<small>점</small></div><div class="gc">게이샤 ${r.s[p].cnt}명</div>
-    <div class="chips">${S.markers.map((o,i)=>o===p?`<i style="--c:${G[i].c}">${G[i].k}</i>`:'').join('')}</div></div>`;
+    <div class="chips">${S.markers.map((o,i)=>o===p?`${ART.geisha[G[i].key]?`<i class="cav" style="--c:${G[i].c};background-image:url('${ART.geisha[G[i].key]}')"></i>`:`<i style="--c:${G[i].c}">${G[i].k}</i>`}`:'').join('')}</div></div>`;
   $('#rsBody').innerHTML=`<div class="hd">第 ${S.round} 局</div>
     <h3>${w!=null?`${S.names[w]}님 승리`:`제 ${S.round} 라운드 결과`}</h3>
     <p class="rs">${w!=null?r.reason:'승부가 나지 않았어요. 호감 마커는 그대로 남아요.'}</p>
     <div class="res">${col(0)}${col(1)}</div>
+    <p class="rs-hint">빈 곳을 누르고 있으면 판을 볼 수 있어요</p>
     <div class="btns">${w!=null
       ?`<button class="btn pri" id="rsAgain">같은 이름으로 다시 하기</button><button class="btn" id="rsHome">처음 화면으로</button>`
       :`<button class="btn pri" id="rsNext">다음 라운드 · ${S.names[1-S.start]}님 선</button>`}</div>`;
   openOv('ov-result');
 }
+/* 결과 창: 빈 곳을 누르고 있는 동안 판 보기 */
+(()=>{const ov=$('#ov-result');
+  ov.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button')) return;
+    try{ov.setPointerCapture(e.pointerId)}catch(_){}
+    ov.classList.add('peekboard'); vib(6);
+  });
+  const off=()=>ov.classList.remove('peekboard');
+  ov.addEventListener('pointerup',off); ov.addEventListener('pointercancel',off);
+})();
 $('#rsBody').addEventListener('click',async e=>{
   if(e.target.closest('#rsNext')){
     closeOv('ov-result'); await sleep(350);
@@ -1117,15 +1145,20 @@ $('#psRules').onclick=()=>{closeOv('ov-pause');openRules('scr-game')};
 $('#psHome').onclick=()=>{closeOv('ov-pause');closeOv('ov-curtain',true);undock();ui.split=null;show('scr-title')};
 
 /* ---------- rules ---------- */
-const RULES=[
+let RULES=[];
+const makeRules=()=>[
   {h:'일곱 명의 게이샤,<br>호감을 더 얻는 쪽이 이겨요', b:`
     <p>두 사람이 번갈아 카드를 놓으며 게이샤의 호감을 겨루는 게임입니다.</p>
     <p>라운드가 끝날 때, 각 게이샤 앞에 <span class="em">카드를 더 많이 놓은 사람</span>이 그 게이샤의 호감 마커를 가져가요.</p>
     <p><b>승리 조건</b><br>매력 점수 합계 <span class="em">11점 이상</span>, 또는 게이샤 <span class="em">4명</span>의 호감.<br>11점 조건을 먼저 확인합니다.</p>
     ${boardDemoHTML()}`},
   {h:'전체 카드 수는<br>게이샤의 매력 점수만큼', b:`
-    <div class="ru-cards">${G.map((d,i)=>`<div class="cardbox">${faceHTML(i)}</div>`).join('')}</div>
-    <p>5점 게이샤의 카드는 5장, 2점 게이샤는 2장. 모두 21장이에요.</p>
+    <div class="ru-roster">${G.map((d,i)=>`<div class="ru-r" style="--c:${d.c}">
+      ${ART.geisha[d.key]?`<i class="av" style="background-image:url('${ART.geisha[d.key]}')"></i>`:`<i class="av"><b>${d.k}</b></i>`}
+      <div class="nm">${d.name}<small>${d.item}</small></div>
+      <div class="pts">${d.v}<small>점</small></div>
+      <div class="stk">${Array.from({length:d.v},()=>`<div class="cardbox">${faceHTML(i)}</div>`).join('')}</div></div>`).join('')}</div>
+    <p>게이샤마다 자기 소품 카드가 있어요. 5점 게이샤의 카드는 5장, 2점 게이샤는 2장. 모두 21장이에요.</p>
     <p>라운드마다 <span class="em">1장은 아무도 모르게 제외</span>되고, 두 사람이 6장씩 받고 시작합니다.</p>`},
   {h:'내 차례에<br>하는 일', b:`
     <div class="ru-step"><span class="k n">1</span><div><b>카드 1장 뽑기</b><span>차례가 시작되면 자동으로 뽑혀요.</span></div></div>
@@ -1138,13 +1171,14 @@ const RULES=[
     <div class="ru-step"><span class="k n">2</span><div><b>게이샤별 비교</b><span>더 많이 놓은 쪽으로 마커가 옮겨 가요. 같으면 마커는 제자리.</span></div></div>
     <div class="ru-step"><span class="k n">3</span><div><b>승리 확인</b><span>조건을 채운 사람이 없으면 선을 바꿔 다음 라운드로. 마커는 그대로 남아요.</span></div></div>`},
   {h:'이 앱에서<br>조작하는 법', b:`
-    <div class="ru-step"><span class="k">手</span><div><b>손패는 누르고 있는 동안만</b><span>손을 떼면 바로 뒷면으로 돌아가요.</span></div></div>
+    <div class="ru-step"><span class="k bk">${backHTML()}</span><div><b>손패는 누르고 있는 동안만</b><span>손을 떼면 바로 뒷면으로 돌아가요.</span></div></div>
     <div class="ru-step"><span class="k">選</span><div><b>누른 채 옮겨서 선택</b><span>액션을 고른 뒤, 손패를 누른 채 원하는 카드 위로 손가락을 옮겨 떼면 선택돼요.</span></div></div>
     <div class="ru-step"><span class="k">密</span><div><b>내 밀약·거래 칸</b><span>상단의 내 칸을 누르고 있으면 숨긴 카드를 확인할 수 있어요.</span></div></div>
-    <div class="ru-step"><span class="k">数</span><div><b>고를 때 참고 숫자</b><span>선물·경쟁을 받을 땐 카드마다 지금 놓인 장수가 표시돼요.</span></div></div>`},
+    <div class="ru-step"><span class="k">盤</span><div><b>판을 보면서 고르기</b><span>선물·경쟁을 받을 땐 판 아래에 카드가 나오고, 그 카드의 게이샤 줄이 표시돼요.</span></div></div>`},
 ];
 let rp=0, rulesBack='scr-title';
 function buildRules(){
+  RULES=makeRules();
   $('#ruTrack').innerHTML=RULES.map((r,i)=>`<div class="ru-page"><div class="ru-no">${'一二三四五六'[i]}</div><h2>${r.h}</h2>${r.b}</div>`).join('');
   $('#ruDots').innerHTML=RULES.map(()=>'<i></i>').join('');
 }
