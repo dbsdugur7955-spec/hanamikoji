@@ -309,7 +309,7 @@ body.peeking .hlabel{opacity:0}
 .cu p{font-size:14.5px;line-height:1.75;color:#4a443d;margin:14px 0 6px}
 .cu small{display:block;font-size:12px;color:var(--ink2);margin-bottom:30px}
 
-#ov-respond,#ov-split{bottom:var(--hz);align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 18px);
+#ov-unused{bottom:var(--hz);align-items:flex-start;padding-top:calc(env(safe-area-inset-top) + 18px);
   background:rgba(243,238,228,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #ov-split{bottom:0}
 .rp{width:100%;padding:8px 18px;text-align:center}
@@ -361,6 +361,30 @@ body.peeking .hlabel{opacity:0}
 .card-panel .btns{display:flex;flex-direction:column;gap:8px}
 .card-panel .btn{min-width:0;width:100%}
 
+
+/* ---------- dock (판을 보면서 고르기) ---------- */
+.dock{display:none;padding:8px 12px 8px;border-top:1px solid var(--line);background:var(--paper);position:relative;z-index:4}
+#scr-game.docked .dock{display:block;animation:dockIn .4s var(--ease)}
+#scr-game.docked .guide,#scr-game.docked .abar{display:none}
+@keyframes dockIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.dock .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.dock .dh b{font:500 15px var(--serif)}
+.dock .dh span{font-size:11.5px;color:var(--ink2);white-space:nowrap}
+.dock .offer{margin:0 0 8px;gap:10px}
+.dock .offer.gift .ocard{width:62px}
+.dock .pile{padding:6px 8px}
+.dock .pile .pl{margin-bottom:5px;font-size:11px}
+.dock .pile .ocard{width:48px}
+.dock .offer.gift .ocard.pick,.dock .pile.pick{transform:translateY(-6px)}
+.dock .trays{display:flex;gap:8px;margin-bottom:8px}
+.dock .tray{flex:1;margin:0;min-height:0;padding:6px 8px}
+.dock .tray .tl{margin-bottom:5px;font-size:11px}
+.dock .tray .tc{min-height:78px;gap:6px}
+.dock .tray .ocard{width:50px}
+.dock .btns{display:flex;gap:8px;justify-content:center}
+.dock .btns .btn{flex:1;min-width:0;max-width:240px}
+.row.hl .gtile{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
+.row.pk .gtile{background:color-mix(in srgb,var(--c) 16%,var(--paper))}
 #banner{position:absolute;left:0;right:0;top:40%;z-index:70;pointer-events:none;text-align:center;opacity:0;
   background:linear-gradient(90deg,transparent,rgba(251,248,242,.95) 18%,rgba(251,248,242,.95) 82%,transparent);padding:16px 0}
 #banner.show{animation:bn var(--d,1.2s) var(--ease) forwards}
@@ -427,6 +451,7 @@ body.peeking .hlabel{opacity:0}
       <div class="pp" data-p="1"></div>
     </header>
     <main class="board" id="board"></main>
+    <div class="dock" id="dock"></div>
     <div class="guide" id="guide"></div>
     <div class="abar" id="abar"></div>
     <div class="handzone" id="hz">
@@ -437,8 +462,6 @@ body.peeking .hlabel{opacity:0}
 
   <!-- ===== 오버레이 ===== -->
   <div class="ov" id="ov-curtain"><div class="panel cu" id="cuBody"></div></div>
-  <div class="ov" id="ov-respond"><div class="panel rp" id="rpBody"></div></div>
-  <div class="ov" id="ov-split"><div class="panel rp" id="spBody"></div></div>
   <div class="ov" id="ov-result"><div class="panel card-panel" id="rsBody"></div></div>
   <div class="ov" id="ov-pause"><div class="panel card-panel">
     <div class="hd">一時停止</div><h3 style="margin-bottom:20px">잠시 멈춤</h3>
@@ -743,7 +766,8 @@ const hz=$('#hz');
 let peek=null;
 function canPeek(){
   if(!S||ui.busy) return false;
-  if($('#ov-curtain').classList.contains('on')||$('#ov-split').classList.contains('on')||$('#ov-pause').classList.contains('on')||$('#ov-result').classList.contains('on')) return false;
+  if($('#ov-curtain').classList.contains('on')||$('#ov-pause').classList.contains('on')||$('#ov-result').classList.contains('on')) return false;
+  if(ui.split) return false;
   return S.phase==='act'||(S.phase==='respond'&&ui.responding);
 }
 hz.addEventListener('pointerdown',e=>{
@@ -881,70 +905,78 @@ async function offerFly(cards,from){
     {left:ap.left+(ap.width-tot)/2+i*(w+gap),top:ap.top+ap.height*.32,width:w,height:h},c,false,true,{fadeOut:true,dur:620}))));
 }
 
-/* --- 경쟁: 두 묶음 나누기 --- */
+/* --- 판 위 도크: 경쟁 나누기·선물/경쟁 고르기 (보드를 가리지 않음) --- */
+function dock(html,gs){
+  $('#dock').innerHTML=html;
+  $('#scr-game').classList.add('docked');
+  const set=new Set(gs||[]);
+  $$('.row').forEach(r=>r.classList.toggle('hl',set.has(+r.dataset.g)));
+}
+function undock(){
+  $('#scr-game').classList.remove('docked');
+  $('#dock').innerHTML='';
+  $$('.row.hl').forEach(r=>r.classList.remove('hl'));
+}
 function openSplit(cards){
   ui.split={cards,grp:[0,0,1,1]};
-  renderSplit(); openOv('ov-split');
+  renderSplit();
 }
 function renderSplit(popIdx){
-  const {cards,grp}=ui.split, me=S.cur;
+  const {cards,grp}=ui.split;
   const tray=t=>{
     const list=cards.map((c,i)=>({c,i})).filter(x=>grp[x.i]===t);
     return `<div class="tray ${list.length===2?'ok':''}"><div class="tl"><span>묶음 ${'AB'[t]}</span><span>${list.length}/2</span></div>
-      <div class="tc">${list.map(x=>`<button class="ocard ${x.i===popIdx?'pop':''}" data-i="${x.i}"><div class="cardbox">${faceHTML(x.c.g)}</div>${cntTag(x.c.g,me)}</button>`).join('')}</div></div>`;
+      <div class="tc">${list.map(x=>`<button class="ocard ${x.i===popIdx?'pop':''}" data-i="${x.i}"><div class="cardbox">${faceHTML(x.c.g)}</div></button>`).join('')}</div></div>`;
   };
   const ok=grp.filter(g=>g===0).length===2;
-  $('#spBody').innerHTML=`<div class="hd">競 · 경쟁</div><h3>두 묶음으로 나누세요</h3>
-    <p class="ds">카드를 누르면 반대 묶음으로 옮겨져요.<br>상대가 한 묶음을 고르고, 남은 묶음이 내 것이 됩니다.</p>
-    ${tray(0)}${tray(1)}
-    <div class="btns"><button class="btn sm" id="spCancel">다시 고르기</button><button class="btn sm pri" id="spOk" ${ok?'':'disabled'}>이대로 내밀기</button></div>`;
+  dock(`<div class="dh"><b>競 경쟁 · 두 묶음으로 나누세요</b><span>카드를 누르면 반대 묶음으로</span></div>
+    <div class="trays">${tray(0)}${tray(1)}</div>
+    <div class="btns"><button class="btn sm" id="spCancel">다시 고르기</button><button class="btn sm pri" id="spOk" ${ok?'':'disabled'}>이대로 내밀기</button></div>`,
+    cards.map(c=>c.g));
 }
-$('#spBody').addEventListener('click',e=>{
-  const oc=e.target.closest('.ocard');
-  if(oc){const i=+oc.dataset.i;ui.split.grp[i]=1-ui.split.grp[i];vib(6);renderSplit(i);return}
-  if(e.target.closest('#spCancel')){closeOv('ov-split');ui.split=null;return}
-  if(e.target.closest('#spOk')) confirmSplit();
-});
 async function confirmSplit(){
   const {cards,grp}=ui.split, p=S.cur;
-  const from={}; $$('#spBody .ocard').forEach(el=>{const c=cards[+el.dataset.i];from[c.u]=R(el.querySelector('.cardbox'))});
   const piles=[cards.filter((_,i)=>grp[i]===0),cards.filter((_,i)=>grp[i]===1)];
   const ids=cards.map(c=>c.u);
   S.hands[p]=S.hands[p].filter(c=>!ids.includes(c.u));
   S.used[p][3]=1; ui.mode=null; ui.sel=[]; S.newU=null; ui.split=null;
   S.pending={type:'comp',from:p,piles}; S.phase='respond'; save();
-  ui.busy=true; closeOv('ov-split'); render();
-  await sleep(420); ui.busy=false;
+  ui.busy=true; undock(); render();
+  await sleep(380); ui.busy=false;
   showCurtain('respond');
-}
-
-/* --- 응답: 선물·경쟁 고르기 --- */
-function cntTag(g,me){
-  const o=S.markers[g];
-  return `<span class="cnt"><i class="mk ${o>=0?'o'+o:''}"></i>나 <b>${S.placed[me][g].length}</b> · 상대 <b>${S.placed[1-me][g].length}</b></span>`;
 }
 function openRespond(){
   ui.responding=true; ui.pick=null; render();
-  const P=S.pending, r=1-P.from, fn=S.names[P.from];
-  let body;
+  const P=S.pending, fn=S.names[P.from];
+  let body, gs;
   if(P.type==='gift'){
-    body=`<div class="hd">贈 · 선물</div><h3>1장을 골라 가져가세요</h3>
-      <p class="ds">고른 1장은 내 쪽, 나머지 2장은 ${fn}님 쪽에 놓여요.<br>카드 아래 숫자는 지금 놓인 장수예요.</p>
-      <div class="offer gift">${P.cards.map((c,i)=>`<button class="ocard" data-i="${i}"><div class="cardbox" data-ou="${c.u}">${faceHTML(c.g)}</div>${cntTag(c.g,r)}</button>`).join('')}</div>`;
+    gs=P.cards.map(c=>c.g);
+    body=`<div class="dh"><b>贈 선물 · 1장을 고르세요</b><span>나머지 2장은 ${fn}님 쪽</span></div>
+      <div class="offer gift">${P.cards.map((c,i)=>`<button class="ocard" data-i="${i}"><div class="cardbox" data-ou="${c.u}">${faceHTML(c.g)}</div></button>`).join('')}</div>`;
   } else {
-    body=`<div class="hd">競 · 경쟁</div><h3>한 묶음을 골라 가져가세요</h3>
-      <p class="ds">고른 묶음은 내 쪽, 다른 묶음은 ${fn}님 쪽에 놓여요.<br>카드 아래 숫자는 지금 놓인 장수예요.</p>
-      <div class="offer comp">${P.piles.map((pl,i)=>`<button class="pile" data-i="${i}"><span class="pl">묶음 ${'AB'[i]}</span><div class="pc">${pl.map(c=>`<div class="ocard"><div class="cardbox" data-ou="${c.u}">${faceHTML(c.g)}</div>${cntTag(c.g,r)}</div>`).join('')}</div></button>`).join('')}</div>`;
+    gs=P.piles.flat().map(c=>c.g);
+    body=`<div class="dh"><b>競 경쟁 · 한 묶음을 고르세요</b><span>다른 묶음은 ${fn}님 쪽</span></div>
+      <div class="offer comp">${P.piles.map((pl,i)=>`<button class="pile" data-i="${i}"><span class="pl">묶음 ${'AB'[i]}</span><div class="pc">${pl.map(c=>`<div class="ocard"><div class="cardbox" data-ou="${c.u}">${faceHTML(c.g)}</div></div>`).join('')}</div></button>`).join('')}</div>`;
   }
-  $('#rpBody').innerHTML=body+`<div class="btns"><button class="btn pri" id="rpOk" disabled>${P.type==='gift'?'이 카드 가져가기':'이 묶음 가져가기'}</button></div>`;
-  openOv('ov-respond');
+  dock(body+`<div class="btns"><button class="btn pri sm" id="rpOk" disabled>${P.type==='gift'?'이 카드 가져가기':'이 묶음 가져가기'}</button></div>`,gs);
 }
-$('#rpBody').addEventListener('click',e=>{
+$('#dock').addEventListener('click',e=>{
+  if(ui.split){
+    const oc=e.target.closest('.ocard');
+    if(oc){const i=+oc.dataset.i;ui.split.grp[i]=1-ui.split.grp[i];vib(6);renderSplit(i);return}
+    if(e.target.closest('#spCancel')){ui.split=null;undock();renderAction();return}
+    if(e.target.closest('#spOk')) confirmSplit();
+    return;
+  }
   const t=e.target.closest('.offer.gift .ocard, .pile');
   if(t){
     ui.pick=+t.dataset.i; vib(8);
-    $$('#rpBody .offer > *').forEach((el,i)=>el.classList.toggle('pick',i===ui.pick));
-    $('#rpBody .offer').classList.add('dimmed');
+    $$('#dock .offer > *').forEach((el,i)=>el.classList.toggle('pick',i===ui.pick));
+    $('#dock .offer').classList.add('dimmed');
+    // 고른 카드의 게이샤 줄만 진하게
+    const P=S.pending, chosen=P.type==='gift'?[P.cards[ui.pick]]:P.piles[ui.pick];
+    const set=new Set(chosen.map(c=>c.g));
+    $$('.row').forEach(r=>r.classList.toggle('pk',set.has(+r.dataset.g)));
     $('#rpOk').disabled=false; return;
   }
   if(e.target.closest('#rpOk')) confirmRespond();
@@ -955,12 +987,12 @@ async function confirmRespond(){
   let mine,theirs;
   if(P.type==='gift'){mine=[P.cards[ui.pick]];theirs=P.cards.filter((_,i)=>i!==ui.pick)}
   else {mine=P.piles[ui.pick];theirs=P.piles[1-ui.pick]}
-  const from={}; $$('#rpBody [data-ou]').forEach(el=>from[el.dataset.ou]=R(el));
+  const from={}; $$('#dock [data-ou]').forEach(el=>from[el.dataset.ou]=R(el));
   mine.forEach(c=>S.placed[r][c.g].push(c));
   theirs.forEach(c=>S.placed[P.from][c.g].push(c));
   S.pending=null; ui.responding=false; ui.pick=null; ui.busy=true;
   S.cur=r; S.phase='turnStart'; S.drawn=false; S.newU=null;
-  render(); closeOv('ov-respond',true);
+  undock(); $$('.row.pk').forEach(x=>x.classList.remove('pk')); render();
   await moveCards([...mine,...theirs].map(c=>({c,from:from[c.u],f0:true,f1:true,o:{dur:720}})),110);
   flashRows([...mine,...theirs].map(c=>c.g));
   await sleep(350);
@@ -1081,7 +1113,7 @@ $('#btnGo').onclick=()=>{
 $('#btnPause').onclick=()=>{if(!ui.busy) openOv('ov-pause')};
 $('#psResume').onclick=()=>closeOv('ov-pause');
 $('#psRules').onclick=()=>{closeOv('ov-pause');openRules('scr-game')};
-$('#psHome').onclick=()=>{closeOv('ov-pause');closeOv('ov-curtain',true);closeOv('ov-respond',true);closeOv('ov-split',true);show('scr-title')};
+$('#psHome').onclick=()=>{closeOv('ov-pause');closeOv('ov-curtain',true);undock();ui.split=null;show('scr-title')};
 
 /* ---------- rules ---------- */
 const RULES=[
