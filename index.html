@@ -265,8 +265,8 @@ body.peeking .hlabel{opacity:0}
 .hcard.sel{transform:translateY(-16px)}
 .hcard.sel .side{box-shadow:0 0 0 2px var(--p1),0 6px 12px rgba(0,0,0,.2)}
 .hcard.hov{transform:translateY(-50px) scale(1.3);z-index:9}
-.hcard.new::after{content:'';position:absolute;left:50%;top:-9px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--p1)}
-.hcard.ghost,.mini.ghost,.scard.ghost{visibility:hidden}
+/* 날아오는 중인 카드 자리: 자식의 visibility 규칙에 덮이지 않도록 opacity로 숨김 */
+.hcard.ghost,.mini.ghost,.scard.ghost{opacity:0!important;transition:none!important}
 .hint-shake{animation:shk .35s}
 @keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 
@@ -757,6 +757,7 @@ function renderHand(){
   const cards=[...S.hands[p]].sort((a,b)=>a.g-b.g||a.u-b.u);
   $('#hand').innerHTML=cards.map((c,i)=>`<div class="hcard ${ui.dealing?'ghost':''} ${ui.sel.includes(c.u)?'sel':''} ${S.newU===c.u&&S.phase==='act'?'new':''}" data-uid="${c.u}" style="--i:${i}">${flipHTML(c,false)}</div>`).join('');
   let tip='누르고 있는 동안 보여요';
+  if(ui.dealing){$('#hlabel').innerHTML=`<span class="seal" style="--pc:${pc(p)}"></span><b>${S.names[p]}</b> 카드를 받는 중…`;return}
   if(ui.mode) tip=`누른 채 카드 위에서 손을 떼면 선택 · ${ui.sel.length}/${ui.mode.n}`;
   $('#hlabel').innerHTML=`<span class="seal" style="--pc:${pc(p)}"></span><b>${S.names[p]}</b> 손패 ${cards.length}장 · ${tip}`;
 }
@@ -1020,7 +1021,7 @@ async function roundIntro(){
     banner(`제 ${S.round} 라운드`,`카드 1장을 제외하고 6장씩 나눠요 · ${S.names[S.start]}님 선`,1700),
     sleep(500).then(()=>moveCards(deal,70))
   ]);
-  ui.dealing=false; ui.busy=false;
+  ui.dealing=false; ui.busy=false; renderHand();
 }
 async function roundEnd(){
   ui.busy=true; S.phase='reveal'; render();
